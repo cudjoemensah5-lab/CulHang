@@ -1,0 +1,2139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CulHang Calculator</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CulHang">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+/* ── LIGHT THEME (default) ── */
+body{
+  background:#e0e0e4;
+  background-image:radial-gradient(ellipse at 50% 20%,#ececf0,#d0d0d6);
+  display:flex;justify-content:center;align-items:flex-start;
+  min-height:100vh;padding:12px 6px 60px;
+  font-family:'Rajdhani',sans-serif;
+  transition:background .3s;
+}
+body.dark{
+  background:#111116;
+  background-image:radial-gradient(ellipse at 50% 20%,#1a1a22,#0a0a0f);
+}
+
+/* ── CALC SHELL ── */
+.calc{
+  width:100%;max-width:345px;
+  background:#f5f5f7;
+  border-radius:28px;
+  padding-bottom:18px;
+  box-shadow:0 25px 70px rgba(0,0,0,.16),0 6px 20px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.95);
+  user-select:none;position:relative;
+  transition:background .3s,box-shadow .3s;
+}
+body.dark .calc{
+  background:#1e1e28;
+  box-shadow:0 25px 70px rgba(0,0,0,.6),0 6px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+/* ── HEADER ── */
+.hdr{padding:16px 16px 8px}
+.hdr-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:3px}
+.model-name{font-size:15px;font-weight:700;color:#1a1a2e;letter-spacing:.2px;transition:color .3s}
+body.dark .model-name{color:#e0e0f0}
+.model-name span{color:#6c5ce7;font-style:italic}
+.vpam{font-size:9px;font-weight:600;color:#888;letter-spacing:1.2px;margin-top:1px}
+.solar{width:56px;height:20px;background:linear-gradient(135deg,#0a0500,#1a0a00);border-radius:4px;border:1px solid #111;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;padding:2px}
+.sc{background:linear-gradient(135deg,#100600,#280e00);border-radius:1px}
+.hdr-bottom{display:flex;justify-content:space-between;align-items:center}
+.twopower{font-size:8px;font-weight:600;color:#aaa;letter-spacing:1.2px}
+.dark-toggle{background:none;border:none;cursor:pointer;font-size:16px;padding:2px 4px;border-radius:6px;transition:transform .2s}
+.dark-toggle:active{transform:scale(.85)}
+
+/* ── DISPLAY ── */
+.dsp-frame{
+  margin:4px 13px 0;
+  background:#d4e8c0;
+  border-radius:14px;
+  padding:10px 13px 12px;
+  min-height:100px;
+  position:relative;overflow:hidden;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.07),inset 0 0 0 1px rgba(0,0,0,.05);
+  transition:background .3s;
+}
+body.dark .dsp-frame{background:#1a2a18;box-shadow:inset 0 2px 8px rgba(0,0,0,.3);}
+.dsp-frame::before{content:'';position:absolute;top:0;left:0;right:0;height:35%;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent);pointer-events:none;border-radius:14px 14px 0 0}
+body.dark .dsp-frame::before{background:linear-gradient(180deg,rgba(255,255,255,.05),transparent)}
+
+.dsp-toprow{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.inds{display:flex;gap:4px;flex-wrap:wrap}
+.ind{font-family:'Share Tech Mono',monospace;font-size:8px;color:#2a4a2a;opacity:0;transition:opacity .15s;font-weight:700}
+body.dark .ind{color:#4a8a4a}
+.ind.on{opacity:1}
+.math-ind{font-family:'Share Tech Mono',monospace;font-size:8px;color:#2a4a2a;font-weight:700}
+body.dark .math-ind{color:#4a8a4a}
+
+.dsp-expr{font-family:'Share Tech Mono',monospace;font-size:11px;color:#2a4a2a;text-align:right;min-height:15px;word-break:break-all;line-height:1.4;opacity:.75}
+body.dark .dsp-expr{color:#6ab86a}
+
+.dsp-res{font-family:'Share Tech Mono',monospace;font-size:32px;color:#0a1a0a;text-align:right;margin-top:3px;min-height:38px;word-break:break-all;line-height:1.1;cursor:pointer;transition:color .1s}
+body.dark .dsp-res{color:#c8f0c8}
+.dsp-res.sm{font-size:22px}.dsp-res.xs{font-size:15px}
+.dsp-res:active{color:#6c5ce7}
+
+.copy-toast{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);background:rgba(108,92,231,.9);color:#fff;font-family:'Rajdhani',sans-serif;font-size:10px;font-weight:700;padding:3px 10px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.copy-toast.show{opacity:1}
+
+/* ── HISTORY PANEL ── */
+.history-panel{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(100%);
+  width:100%;max-width:345px;
+  background:#fff;border-radius:20px 20px 0 0;
+  box-shadow:0 -4px 30px rgba(0,0,0,.15);
+  z-index:200;transition:transform .35s cubic-bezier(.32,1.25,.42,1);
+  max-height:60vh;display:flex;flex-direction:column;
+}
+body.dark .history-panel{background:#1e1e28}
+.history-panel.open{transform:translateX(-50%) translateY(0)}
+.hp-header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 10px;border-bottom:1px solid #eee}
+body.dark .hp-header{border-bottom-color:#333}
+.hp-title{font-size:13px;font-weight:700;color:#1a1a2e;letter-spacing:.5px}
+body.dark .hp-title{color:#e0e0f0}
+.hp-close{background:none;border:none;font-size:18px;cursor:pointer;color:#888;padding:2px 6px}
+.hp-list{overflow-y:auto;flex:1;padding:8px 0}
+.hp-item{padding:8px 16px;cursor:pointer;border-bottom:1px solid #f0f0f0;transition:background .15s}
+body.dark .hp-item{border-bottom-color:#2a2a38}
+.hp-item:active{background:#f5f0ff}
+body.dark .hp-item:active{background:#2a2060}
+.hp-expr{font-family:'Share Tech Mono',monospace;font-size:10px;color:#888}
+.hp-result{font-family:'Share Tech Mono',monospace;font-size:14px;color:#1a1a2e;font-weight:700}
+body.dark .hp-result{color:#e0e0f0}
+.hp-empty{text-align:center;padding:24px;color:#aaa;font-size:12px}
+.history-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:199;display:none}
+.history-overlay.show{display:block}
+
+/* ── MODALS ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);z-index:300;display:none;justify-content:center;align-items:center}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:20px;padding:16px;width:93%;max-width:320px;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+body.dark .modal{background:#1e1e28;color:#e0e0f0}
+.modal h3{font-size:13px;font-weight:700;color:#1a1a2e;text-align:center;margin-bottom:10px;letter-spacing:.8px;border-bottom:1px solid #eee;padding-bottom:8px}
+body.dark .modal h3{color:#e0e0f0;border-bottom-color:#333}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.mitem{background:#6c5ce7;border:none;border-radius:10px;color:#fff;font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:700;padding:8px 4px;cursor:pointer;text-align:center;transition:filter .1s}
+.mitem:active{filter:brightness(.85)}
+.modal label{font-size:11px;font-weight:700;color:#444;display:block;margin-bottom:3px}
+body.dark .modal label{color:#aaa}
+.modal input,.modal select{width:100%;border:1.5px solid #ddd;border-radius:8px;padding:6px 8px;font-family:'Share Tech Mono',monospace;font-size:13px;margin-bottom:6px;background:#f8f8f8;color:#111}
+body.dark .modal input,body.dark .modal select{background:#2a2a38;border-color:#444;color:#e0e0f0}
+.modal input:focus,.modal select:focus{outline:none;border-color:#6c5ce7}
+.mres{background:#e8f4e0;border-radius:8px;padding:8px;font-family:'Share Tech Mono',monospace;font-size:12px;color:#0a1a0a;min-height:28px;margin-bottom:6px;word-break:break-all;line-height:1.6;white-space:pre-wrap}
+body.dark .mres{background:#1a2a18;color:#c8f0c8}
+.mbtn{background:#6c5ce7;border:none;border-radius:10px;color:#fff;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;padding:8px;cursor:pointer;width:100%;margin-bottom:4px;transition:filter .1s}
+.mbtn:active{filter:brightness(.85)}
+.mbtn.red{background:#e53e3e}
+.mbtn.grn{background:#27ae60}
+.stat-res-box{background:#e8f4e0;border-radius:8px;padding:8px;font-family:'Share Tech Mono',monospace;font-size:11px;color:#0a1a0a;line-height:1.8;white-space:pre-wrap}
+body.dark .stat-res-box{background:#1a2a18;color:#c8f0c8}
+.matrix-grid{display:grid;gap:4px;margin-bottom:6px}
+.matrix-grid input{border:1.5px solid #ddd;border-radius:6px;padding:5px;font-family:'Share Tech Mono',monospace;font-size:12px;text-align:center;background:#f8f8f8;margin-bottom:0}
+.tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.tab{flex:1;min-width:60px;background:#f0f0f5;border:none;border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:10px;font-weight:700;padding:6px 4px;cursor:pointer;color:#888;transition:all .1s}
+body.dark .tab{background:#2a2a38;color:#888}
+.tab.active{background:#6c5ce7;color:#fff}
+.tabpanel{display:none}.tabpanel.active{display:block}
+.sec-title{font-size:11px;font-weight:700;color:#6c5ce7;margin:8px 0 4px;letter-spacing:.5px}
+.result-line{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f0f0f0;font-family:'Share Tech Mono',monospace;font-size:11px}
+body.dark .result-line{border-bottom-color:#333}
+.result-line span:first-child{color:#888}
+.result-line span:last-child{color:#1a1a2e;font-weight:700}
+body.dark .result-line span:last-child{color:#e0e0f0}
+
+/* ── HELP MODAL ── */
+.help-grid{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:11px}
+.help-key{font-family:'Share Tech Mono',monospace;background:#6c5ce7;color:#fff;padding:2px 6px;border-radius:4px;font-size:10px;white-space:nowrap}
+.help-desc{color:#555;align-self:center}
+body.dark .help-desc{color:#aaa}
+
+/* ── CONSTANTS MODAL ── */
+.const-item{display:flex;justify-content:space-between;align-items:center;padding:6px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer;transition:background .1s;border-radius:6px}
+body.dark .const-item{border-bottom-color:#2a2a38}
+.const-item:active{background:#f0eeff}
+body.dark .const-item:active{background:#2a2060}
+.const-name{font-size:11px;font-weight:700;color:#1a1a2e}
+body.dark .const-name{color:#e0e0f0}
+.const-sym{font-size:10px;color:#6c5ce7;font-family:'Share Tech Mono',monospace}
+.const-val{font-family:'Share Tech Mono',monospace;font-size:10px;color:#555}
+body.dark .const-val{color:#aaa}
+
+/* ── BUTTON AREA ── */
+.btn-area{padding:8px 10px 0}
+.brow{display:grid;gap:4px;margin-bottom:4px}
+.r5{grid-template-columns:repeat(5,1fr)}.r6{grid-template-columns:repeat(6,1fr)}
+
+.btn{border:none;border-radius:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 1px;position:relative;touch-action:manipulation;min-height:42px;transition:transform .06s,box-shadow .06s,background .3s}
+.btn:active{transform:scale(.91);box-shadow:none!important}
+
+.t{font-size:6px;font-family:'Rajdhani',sans-serif;font-weight:700;line-height:1;position:absolute;top:3px;left:0;right:0;text-align:center}
+.ml{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;line-height:1;text-align:center}
+.b{font-size:6px;font-family:'Rajdhani',sans-serif;font-weight:600;line-height:1;position:absolute;bottom:3px;left:0;right:0;text-align:center}
+
+/* Light btn */
+.lt{background:#ffffff;box-shadow:0 4px 0 #c4c4cc,0 2px 5px rgba(0,0,0,.06)}
+body.dark .lt{background:#2a2a38;box-shadow:0 4px 0 #14141e}
+.lt .ml{color:#1a1a2e;font-size:14px}
+body.dark .lt .ml{color:#e0e0f0}
+.lt .t{color:#e07020}
+.lt .b{color:#5649c0}
+
+/* Mid btn */
+.md{background:#e8e8f0;box-shadow:0 4px 0 #b0b0bc,0 2px 5px rgba(0,0,0,.06)}
+body.dark .md{background:#242432;box-shadow:0 4px 0 #101018}
+.md .ml{color:#1a1a2e}
+body.dark .md .ml{color:#d0d0e8}
+.md .t{color:#e07020}
+.md .b{color:#5649c0}
+
+/* Purple btn */
+.pu{background:#6c5ce7;box-shadow:0 4px 0 #3d33a0,0 2px 8px rgba(108,92,231,.3)}
+.pu .ml{color:#fff;font-size:16px;font-weight:900}
+
+/* Purple accent (DEL/AC) */
+.pa{background:#6c5ce7;box-shadow:0 4px 0 #3d33a0}
+.pa .ml{color:#fff;font-weight:700}
+.pa .t{color:rgba(255,255,255,.75)}
+
+/* Top row */
+.top-row{display:flex;justify-content:space-between;align-items:center;padding:0 2px;margin-bottom:5px;gap:4px}
+.tp{background:#ffffff;box-shadow:0 4px 0 #c4c4cc;border:none;border-radius:18px;color:#6c5ce7;font-family:'Rajdhani',sans-serif;font-size:10px;font-weight:700;padding:6px 9px;cursor:pointer;transition:transform .06s,background .3s;white-space:nowrap}
+body.dark .tp{background:#2a2a38;box-shadow:0 4px 0 #14141e;color:#8877ff}
+.tp:active{transform:translateY(2px);box-shadow:none}
+.tp.alpha-btn{color:#e07020}
+body.dark .tp.alpha-btn{color:#ff9944}
+.tp.on-btn{color:#1a1a2e;font-size:9px}
+body.dark .tp.on-btn{color:#e0e0f0}
+
+/* Replay disc */
+.replay-disc{width:60px;height:60px;background:radial-gradient(circle at 40% 35%,#e0dff8,#c4c0ee);border-radius:50%;box-shadow:0 5px 0 #9088d0,0 3px 10px rgba(108,92,231,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:none;transition:transform .06s;flex-shrink:0}
+body.dark .replay-disc{background:radial-gradient(circle at 40% 35%,#3a3460,#221e44);box-shadow:0 5px 0 #1a1640}
+.replay-disc:active{transform:scale(.91) translateY(3px);box-shadow:0 2px 0 #9088d0}
+.rarr{display:flex;gap:4px;align-items:center}
+.rarr span{font-size:10px;color:#6c5ce7;line-height:1}
+body.dark .rarr span{color:#9988ff}
+.up-down span{font-size:8px;color:#6c5ce7;line-height:1.2;display:block;text-align:center}
+body.dark .up-down span{color:#9988ff}
+
+.divl{height:1px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.07),transparent);margin:3px 0}
+body.dark .divl{background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent)}
+
+/* Animations */
+.btn-ripple{position:absolute;border-radius:50%;background:rgba(108,92,231,.25);transform:scale(0);animation:ripple .4s ease-out forwards;pointer-events:none}
+@keyframes ripple{to{transform:scale(3);opacity:0}}
+.eflash{animation:ef .35s ease}
+@keyframes ef{0%,100%{background:#d4e8c0}50%{background:#ffd0d0}}
+body.dark .eflash{animation:ef-dark .35s ease}
+@keyframes ef-dark{0%,100%{background:#1a2a18}50%{background:#3a1818}}
+
+/* Error message styling */
+.dsp-res.error{font-size:13px;color:#c0392b}
+body.dark .dsp-res.error{color:#ff6b6b}
+
+/* ── AI MATH SOLVER ── */
+.qbtn{background:#f0eeff;border:none;border-radius:8px;color:#6c5ce7;font-family:'Rajdhani',sans-serif;font-size:10px;font-weight:700;padding:4px 8px;cursor:pointer;margin-right:4px;white-space:nowrap;transition:background .1s}
+.qbtn:active{background:#6c5ce7;color:#fff}
+body.dark .qbtn{background:#2a2060;color:#9988ff}
+.ai-msg{display:flex;flex-direction:column;max-width:92%}
+.ai-msg-user{align-self:flex-end;align-items:flex-end}
+.ai-msg-bot{align-self:flex-start;align-items:flex-start}
+.ai-bubble{padding:9px 12px;border-radius:14px;font-family:'Rajdhani',sans-serif;font-size:13px;line-height:1.6;word-break:break-word}
+.ai-msg-user .ai-bubble{background:#6c5ce7;color:#fff;border-bottom-right-radius:4px}
+.ai-msg-bot .ai-bubble{background:#f0f0f5;color:#1a1a2e;border-bottom-left-radius:4px}
+body.dark .ai-msg-bot .ai-bubble{background:#2a2a38;color:#e0e0f0}
+.ai-thinking{display:flex;gap:4px;padding:10px 14px;background:#f0f0f5;border-radius:14px;border-bottom-left-radius:4px;width:fit-content}
+body.dark .ai-thinking{background:#2a2a38}
+.ai-dot{width:7px;height:7px;background:#6c5ce7;border-radius:50%;animation:bounce .8s infinite}
+.ai-dot:nth-child(2){animation-delay:.15s}
+.ai-dot:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.ai-bubble b,.ai-bubble strong{font-weight:700;color:#6c5ce7}
+body.dark .ai-bubble b,body.dark .ai-bubble strong{color:#9988ff}
+.ai-bubble code{background:rgba(108,92,231,.1);padding:1px 5px;border-radius:4px;font-family:'Share Tech Mono',monospace;font-size:11px}
+body.dark .ai-bubble code{background:rgba(153,136,255,.15)}
+.ai-bubble pre{background:rgba(108,92,231,.07);border-radius:8px;padding:8px;margin:4px 0;font-family:'Share Tech Mono',monospace;font-size:11px;white-space:pre-wrap;overflow-x:auto}
+body.dark .ai-bubble pre{background:rgba(153,136,255,.1)}
+.ai-error{background:#fff0f0!important;color:#c0392b!important}
+body.dark .ai-error{background:#3a1818!important;color:#ff8888!important}
+</style>
+</head>
+<body>
+
+<!-- ═══════ HISTORY OVERLAY ═══════ -->
+<div class="history-overlay" id="histOverlay" onclick="closeHistory()"></div>
+<div class="history-panel" id="histPanel">
+  <div class="hp-header">
+    <span class="hp-title">📋 HISTORY</span>
+    <button class="hp-close" onclick="closeHistory()">✕</button>
+  </div>
+  <div class="hp-list" id="histList"></div>
+</div>
+
+<!-- ═══════ MODE MODAL ═══════ -->
+<div class="modal-bg" id="modeModal">
+  <div class="modal">
+    <h3>SELECT MODE</h3>
+    <div class="modal-grid">
+      <button class="mitem" onclick="setMode('COMP')">1: COMP</button>
+      <button class="mitem" onclick="setMode('CMPLX')">2: CMPLX</button>
+      <button class="mitem" onclick="setMode('STAT')">3: STAT</button>
+      <button class="mitem" onclick="setMode('BASE-N')">4: BASE-N</button>
+      <button class="mitem" onclick="setMode('EQN')">5: EQN</button>
+      <button class="mitem" onclick="setMode('MATRIX')">6: MATRIX</button>
+      <button class="mitem" onclick="setMode('TABLE')">7: TABLE</button>
+      <button class="mitem" onclick="setMode('VECTOR')">8: VECTOR</button>
+    </div>
+    <button class="mbtn red" onclick="closeModal('modeModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ EQN MODAL ═══════ -->
+<div class="modal-bg" id="eqnModal">
+  <div class="modal">
+    <h3>EQN — EQUATION SOLVER</h3>
+    <div class="tabs">
+      <button class="tab active" onclick="eqnTab(1)">2 Unknowns</button>
+      <button class="tab" onclick="eqnTab(2)">3 Unknowns</button>
+      <button class="tab" onclick="eqnTab(3)">Quadratic</button>
+      <button class="tab" onclick="eqnTab(4)">Cubic</button>
+    </div>
+    <div class="tabpanel active" id="eqn1">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:6px">ax + by = c &nbsp;|&nbsp; dx + ey = f</small>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
+        <div><label>a</label><input id="e1a" type="number" value="1"></div>
+        <div><label>b</label><input id="e1b" type="number" value="1"></div>
+        <div><label>c</label><input id="e1c" type="number" value="5"></div>
+        <div><label>d</label><input id="e1d" type="number" value="2"></div>
+        <div><label>e</label><input id="e1e" type="number" value="1"></div>
+        <div><label>f</label><input id="e1f" type="number" value="7"></div>
+      </div>
+      <button class="mbtn" style="margin-top:6px" onclick="solveLinear2()">= SOLVE</button>
+      <div class="mres" id="eqn1res">—</div>
+    </div>
+    <div class="tabpanel" id="eqn2">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:6px">ax+by+cz=d | ex+fy+gz=h | ix+jy+kz=l</small>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:3px">
+        <div><label>a</label><input id="e3a" type="number" value="1"></div>
+        <div><label>b</label><input id="e3b" type="number" value="1"></div>
+        <div><label>c</label><input id="e3c" type="number" value="1"></div>
+        <div><label>d</label><input id="e3d" type="number" value="6"></div>
+        <div><label>e</label><input id="e3e" type="number" value="2"></div>
+        <div><label>f</label><input id="e3f" type="number" value="-1"></div>
+        <div><label>g</label><input id="e3g" type="number" value="1"></div>
+        <div><label>h</label><input id="e3h" type="number" value="3"></div>
+        <div><label>i</label><input id="e3i" type="number" value="-1"></div>
+        <div><label>j</label><input id="e3j" type="number" value="2"></div>
+        <div><label>k</label><input id="e3k" type="number" value="3"></div>
+        <div><label>l</label><input id="e3l" type="number" value="14"></div>
+      </div>
+      <button class="mbtn" style="margin-top:6px" onclick="solveLinear3()">= SOLVE</button>
+      <div class="mres" id="eqn2res">—</div>
+    </div>
+    <div class="tabpanel" id="eqn3">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:6px">ax² + bx + c = 0</small>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
+        <div><label>a</label><input id="qa" type="number" value="1"></div>
+        <div><label>b</label><input id="qb" type="number" value="-3"></div>
+        <div><label>c</label><input id="qc" type="number" value="2"></div>
+      </div>
+      <button class="mbtn" style="margin-top:6px" onclick="solveQuad()">= SOLVE</button>
+      <div class="mres" id="eqn3res">—</div>
+    </div>
+    <div class="tabpanel" id="eqn4">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:6px">ax³ + bx² + cx + d = 0</small>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:3px">
+        <div><label>a</label><input id="ca" type="number" value="1"></div>
+        <div><label>b</label><input id="cb" type="number" value="-6"></div>
+        <div><label>c</label><input id="cc" type="number" value="11"></div>
+        <div><label>d</label><input id="cd" type="number" value="-6"></div>
+      </div>
+      <button class="mbtn" style="margin-top:6px" onclick="solveCubic()">= SOLVE</button>
+      <div class="mres" id="eqn4res">—</div>
+    </div>
+    <button class="mbtn red" onclick="closeModal('eqnModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ STAT MODAL ═══════ -->
+<div class="modal-bg" id="statModal">
+  <div class="modal">
+    <h3>STAT — STATISTICS</h3>
+    <div class="tabs">
+      <button class="tab active" onclick="statTab(1)">1-Variable</button>
+      <button class="tab" onclick="statTab(2)">Regression</button>
+    </div>
+    <div class="tabpanel active" id="stat1">
+      <label>Data x (comma separated):</label>
+      <input id="stat1x" type="text" value="2,4,6,8,10">
+      <label>Frequency (optional):</label>
+      <input id="stat1f" type="text" placeholder="leave blank for equal freq">
+      <button class="mbtn" onclick="calcStat1()">CALCULATE</button>
+      <div class="stat-res-box" id="stat1res">—</div>
+    </div>
+    <div class="tabpanel" id="stat2">
+      <label>x values:</label><input id="stat2x" type="text" value="1,2,3,4,5">
+      <label>y values:</label><input id="stat2y" type="text" value="2,4,5,4,5">
+      <label>Regression type:</label>
+      <select id="regType">
+        <option value="lin">Linear y=a+bx</option>
+        <option value="quad">Quadratic y=a+bx+cx²</option>
+        <option value="exp">Exponential y=ae^bx</option>
+        <option value="log">Logarithmic y=a+b·ln(x)</option>
+        <option value="pow">Power y=ax^b</option>
+      </select>
+      <button class="mbtn" onclick="calcStat2()">CALCULATE</button>
+      <div class="stat-res-box" id="stat2res">—</div>
+    </div>
+    <button class="mbtn red" onclick="closeModal('statModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ INTEGRAL MODAL ═══════ -->
+<div class="modal-bg" id="intModal">
+  <div class="modal">
+    <h3>CALCULUS TOOLS</h3>
+    <div class="tabs">
+      <button class="tab active" onclick="intTab(1)">∫</button>
+      <button class="tab" onclick="intTab(2)">d/dx</button>
+      <button class="tab" onclick="intTab(3)">Σ</button>
+      <button class="tab" onclick="intTab(4)">N-R</button>
+      <button class="tab" onclick="intTab(5)">Limit</button>
+    </div>
+
+    <!-- INTEGRATION -->
+    <div class="tabpanel active" id="int1">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:4px">Numerical integration (Simpson's rule, 1000 steps)</small>
+      <label>f(x) =</label><input id="intfx" type="text" value="x^2">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+        <div><label>Lower a</label><input id="intA" type="number" value="0"></div>
+        <div><label>Upper b</label><input id="intB" type="number" value="1"></div>
+      </div>
+      <button class="mbtn" style="margin-top:6px" onclick="calcIntegral()">COMPUTE ∫ f(x)dx</button>
+      <div class="mres" id="intres">—</div>
+    </div>
+
+    <!-- DIFFERENTIATION -->
+    <div class="tabpanel" id="int2">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:4px">Numerical differentiation (central difference h=1e-7)</small>
+      <label>f(x) =</label><input id="difffx" type="text" value="x^3">
+      <label>x =</label><input id="diffX" type="number" value="2">
+      <button class="mbtn" style="margin-top:6px" onclick="calcDiff()">COMPUTE f'(x)</button>
+      <div class="mres" id="diffres">—</div>
+      <button class="mbtn" style="margin-top:4px;background:#27ae60" onclick="calcDiff2()">COMPUTE f''(x) (2nd deriv)</button>
+      <div class="mres" id="diff2res">—</div>
+    </div>
+
+    <!-- SIGMA -->
+    <div class="tabpanel" id="int3">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:4px">Summation Σ f(x) from start to end (integer steps)</small>
+      <label>f(x) =</label><input id="sigfx" type="text" value="x^2">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+        <div><label>Start</label><input id="sigA" type="number" value="1"></div>
+        <div><label>End</label><input id="sigB" type="number" value="5"></div>
+      </div>
+      <button class="mbtn" style="margin-top:6px" onclick="calcSigma()">COMPUTE Σ f(x)</button>
+      <div class="mres" id="sigres">—</div>
+    </div>
+
+    <!-- NEWTON-RAPHSON -->
+    <div class="tabpanel" id="int4">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:4px">Newton-Raphson root finder: solves f(x)=0</small>
+      <label>f(x) =</label><input id="nrfx" type="text" value="x^2-2" placeholder="e.g. x^3-x-2">
+      <label>Initial guess x₀</label><input id="nrx0" type="number" value="1.5" step="0.1">
+      <label>Max iterations</label><input id="nriter" type="number" value="10" min="1" max="50">
+      <button class="mbtn" style="margin-top:6px" onclick="calcNR()">FIND ROOT</button>
+      <div class="mres" id="nrres">—</div>
+    </div>
+
+    <!-- LIMIT -->
+    <div class="tabpanel" id="int5">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:4px">Numerical limit: evaluates f(x) as x→a from both sides</small>
+      <label>f(x) =</label><input id="limfx" type="text" value="sin(x)/x" placeholder="e.g. (x^2-1)/(x-1)">
+      <label>x approaches a =</label><input id="lima" type="number" value="0" step="0.1">
+      <button class="mbtn" style="margin-top:6px" onclick="calcLimit()">COMPUTE LIMIT</button>
+      <div class="mres" id="limres">—</div>
+    </div>
+
+    <button class="mbtn red" onclick="closeModal('intModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ MATRIX MODAL ═══════ -->
+<div class="modal-bg" id="matModal">
+  <div class="modal">
+    <h3>MATRIX</h3>
+    <div class="tabs">
+      <button class="tab active" onclick="matTab(1)">Matrix A</button>
+      <button class="tab" onclick="matTab(2)">Matrix B</button>
+      <button class="tab" onclick="matTab(3)">Operations</button>
+    </div>
+    <div class="tabpanel active" id="mat1">
+      <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
+        <label style="font-size:11px;font-weight:700;margin:0">Rows:</label>
+        <select id="matAr" style="width:60px;margin:0" onchange="buildMatInput('A')"><option>2</option><option selected>3</option></select>
+        <label style="font-size:11px;font-weight:700;margin:0">Cols:</label>
+        <select id="matAc" style="width:60px;margin:0" onchange="buildMatInput('A')"><option>2</option><option selected>3</option></select>
+      </div>
+      <div id="matAinput"></div>
+    </div>
+    <div class="tabpanel" id="mat2">
+      <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center">
+        <label style="font-size:11px;font-weight:700;margin:0">Rows:</label>
+        <select id="matBr" style="width:60px;margin:0" onchange="buildMatInput('B')"><option>2</option><option selected>3</option></select>
+        <label style="font-size:11px;font-weight:700;margin:0">Cols:</label>
+        <select id="matBc" style="width:60px;margin:0" onchange="buildMatInput('B')"><option>2</option><option selected>3</option></select>
+      </div>
+      <div id="matBinput"></div>
+    </div>
+    <div class="tabpanel" id="mat3">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px">
+        <button class="mbtn" onclick="matOp('add')">A + B</button>
+        <button class="mbtn" onclick="matOp('sub')">A − B</button>
+        <button class="mbtn" onclick="matOp('mul')">A × B</button>
+        <button class="mbtn" onclick="matOp('detA')">det(A)</button>
+        <button class="mbtn" onclick="matOp('detB')">det(B)</button>
+        <button class="mbtn" onclick="matOp('invA')">A⁻¹</button>
+        <button class="mbtn" onclick="matOp('invB')">B⁻¹</button>
+        <button class="mbtn" onclick="matOp('trA')">Tr(A)</button>
+      </div>
+      <div class="stat-res-box" id="matres">—</div>
+    </div>
+    <button class="mbtn red" style="margin-top:4px" onclick="closeModal('matModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ VECTOR MODAL ═══════ -->
+<div class="modal-bg" id="vecModal">
+  <div class="modal">
+    <h3>VECTOR</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:8px">
+      <div><label>A x</label><input id="vax" type="number" value="1"></div>
+      <div><label>A y</label><input id="vay" type="number" value="2"></div>
+      <div><label>A z</label><input id="vaz" type="number" value="3"></div>
+      <div><label>B x</label><input id="vbx" type="number" value="4"></div>
+      <div><label>B y</label><input id="vby" type="number" value="5"></div>
+      <div><label>B z</label><input id="vbz" type="number" value="6"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px">
+      <button class="mbtn" onclick="vecOp('add')">A + B</button>
+      <button class="mbtn" onclick="vecOp('sub')">A − B</button>
+      <button class="mbtn" onclick="vecOp('dot')">A · B dot</button>
+      <button class="mbtn" onclick="vecOp('cross')">A × B cross</button>
+      <button class="mbtn" onclick="vecOp('magA')">|A| magnitude</button>
+      <button class="mbtn" onclick="vecOp('magB')">|B| magnitude</button>
+      <button class="mbtn" onclick="vecOp('angle')">Angle A,B</button>
+      <button class="mbtn" onclick="vecOp('unitA')">Unit vector A</button>
+    </div>
+    <div class="stat-res-box" id="vecres">—</div>
+    <button class="mbtn red" style="margin-top:6px" onclick="closeModal('vecModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ BASE-N MODAL ═══════ -->
+<div class="modal-bg" id="baseModal">
+  <div class="modal">
+    <h3>BASE-N</h3>
+    <label>Value:</label>
+    <div style="display:flex;gap:4px;margin-bottom:6px">
+      <input id="baseVal" type="text" value="255" style="flex:1;margin:0">
+      <select id="baseFrom" style="width:80px;margin:0">
+        <option value="10" selected>DEC</option>
+        <option value="16">HEX</option>
+        <option value="2">BIN</option>
+        <option value="8">OCT</option>
+      </select>
+    </div>
+    <button class="mbtn" onclick="convertBase()">CONVERT ALL BASES</button>
+    <div class="mres" id="baseres">—</div>
+    <div class="sec-title">LOGIC OPERATIONS</div>
+    <div style="display:flex;gap:4px;margin-bottom:4px">
+      <input id="logA" type="text" placeholder="A (decimal)" style="flex:1;margin:0">
+      <input id="logB" type="text" placeholder="B (decimal)" style="flex:1;margin:0">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px">
+      <button class="mbtn" onclick="logicOp('and')">AND</button>
+      <button class="mbtn" onclick="logicOp('or')">OR</button>
+      <button class="mbtn" onclick="logicOp('xor')">XOR</button>
+      <button class="mbtn" onclick="logicOp('not')">NOT A</button>
+      <button class="mbtn" onclick="logicOp('neg')">NEG A</button>
+      <button class="mbtn" onclick="logicOp('nor')">NOR</button>
+    </div>
+    <div class="mres" id="logicres" style="margin-top:6px">—</div>
+    <button class="mbtn red" style="margin-top:6px" onclick="closeModal('baseModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ COMPLEX MODAL ═══════ -->
+<div class="modal-bg" id="cmplxModal">
+  <div class="modal">
+    <h3>COMPLEX NUMBERS</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px">
+      <div><label>A real</label><input id="cAr" type="number" value="3"></div>
+      <div><label>A imag</label><input id="cAi" type="number" value="4"></div>
+      <div><label>B real</label><input id="cBr" type="number" value="1"></div>
+      <div><label>B imag</label><input id="cBi" type="number" value="-2"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px">
+      <button class="mbtn" onclick="cmplxOp('add')">A + B</button>
+      <button class="mbtn" onclick="cmplxOp('sub')">A − B</button>
+      <button class="mbtn" onclick="cmplxOp('mul')">A × B</button>
+      <button class="mbtn" onclick="cmplxOp('div')">A ÷ B</button>
+      <button class="mbtn" onclick="cmplxOp('absA')">|A| modulus</button>
+      <button class="mbtn" onclick="cmplxOp('argA')">arg(A) angle</button>
+      <button class="mbtn" onclick="cmplxOp('conjA')">A* conjugate</button>
+      <button class="mbtn" onclick="cmplxOp('sqA')">A²</button>
+    </div>
+    <div class="stat-res-box" id="cmplxres">—</div>
+    <button class="mbtn red" style="margin-top:6px" onclick="closeModal('cmplxModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ TABLE MODAL ═══════ -->
+<div class="modal-bg" id="tableModal">
+  <div class="modal">
+    <h3>TABLE GENERATOR</h3>
+    <label>f(x) =</label><input id="tablefx" type="text" value="x^2+1">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:6px">
+      <div><label>Start</label><input id="tableA" type="number" value="0"></div>
+      <div><label>End</label><input id="tableB" type="number" value="5"></div>
+      <div><label>Step</label><input id="tableS" type="number" value="1" step="0.1"></div>
+    </div>
+    <button class="mbtn" onclick="calcTable()">GENERATE TABLE</button>
+    <div id="tableres" style="margin-top:6px;font-family:'Share Tech Mono',monospace;font-size:11px;max-height:180px;overflow-y:auto;background:#e8f4e0;border-radius:8px;padding:6px"></div>
+    <button class="mbtn red" style="margin-top:6px" onclick="closeModal('tableModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ CONSTANTS MODAL ═══════ -->
+<div class="modal-bg" id="constModal">
+  <div class="modal">
+    <h3>SCIENTIFIC CONSTANTS</h3>
+    <small style="font-size:10px;color:#888;display:block;margin-bottom:8px">Tap any constant to insert into expression</small>
+    <div id="constList"></div>
+    <button class="mbtn red" style="margin-top:6px" onclick="closeModal('constModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ UNIT CONVERTER MODAL ═══════ -->
+<div class="modal-bg" id="unitModal">
+  <div class="modal">
+    <h3>UNIT CONVERTER</h3>
+    <label>Category:</label>
+    <select id="unitCat" onchange="buildUnitUI()">
+      <option value="length">Length</option>
+      <option value="mass">Mass</option>
+      <option value="temp">Temperature</option>
+      <option value="area">Area</option>
+      <option value="speed">Speed</option>
+      <option value="energy">Energy</option>
+      <option value="pressure">Pressure</option>
+      <option value="volume">Volume</option>
+    </select>
+    <div style="display:flex;gap:6px;margin-bottom:6px;align-items:flex-end">
+      <div style="flex:1"><label>Value</label><input id="unitVal" type="number" value="1" style="margin:0" oninput="doConvert()"></div>
+      <div style="flex:1"><label>From</label><select id="unitFrom" style="margin:0" onchange="doConvert()"></select></div>
+      <div style="flex:1"><label>To</label><select id="unitTo" style="margin:0" onchange="doConvert()"></select></div>
+    </div>
+    <div class="mres" id="unitres">—</div>
+    <button class="mbtn red" style="margin-top:4px" onclick="closeModal('unitModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ FINANCE MODAL ═══════ -->
+<div class="modal-bg" id="finModal">
+  <div class="modal">
+    <h3>💰 FINANCE & REAL ESTATE</h3>
+    <div class="tabs">
+      <button class="tab active" onclick="finTab(1)">Mortgage</button>
+      <button class="tab" onclick="finTab(2)">Compound</button>
+      <button class="tab" onclick="finTab(3)">NPV/IRR</button>
+      <button class="tab" onclick="finTab(4)">Rent Yield</button>
+      <button class="tab" onclick="finTab(5)">Loan</button>
+    </div>
+
+    <!-- MORTGAGE -->
+    <div class="tabpanel active" id="fin1">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:6px">Monthly mortgage payment calculator</small>
+      <label>Principal (loan amount)</label><input id="mPrincipal" type="number" value="100000">
+      <label>Annual interest rate (%)</label><input id="mRate" type="number" value="8.5" step="0.1">
+      <label>Loan term (years)</label><input id="mYears" type="number" value="20">
+      <button class="mbtn grn" onclick="calcMortgage()">CALCULATE</button>
+      <div class="mres" id="mortres">—</div>
+    </div>
+
+    <!-- COMPOUND INTEREST -->
+    <div class="tabpanel" id="fin2">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:6px">Compound interest & future value</small>
+      <label>Principal (P)</label><input id="ciP" type="number" value="10000">
+      <label>Annual rate (%)</label><input id="ciR" type="number" value="12" step="0.1">
+      <label>Years (t)</label><input id="ciT" type="number" value="5">
+      <label>Compounds per year (n)</label>
+      <select id="ciN">
+        <option value="1">Annually (1)</option>
+        <option value="2">Semi-annually (2)</option>
+        <option value="4">Quarterly (4)</option>
+        <option value="12" selected>Monthly (12)</option>
+        <option value="365">Daily (365)</option>
+      </select>
+      <button class="mbtn grn" onclick="calcCompound()">CALCULATE</button>
+      <div class="mres" id="compres">—</div>
+    </div>
+
+    <!-- NPV / IRR -->
+    <div class="tabpanel" id="fin3">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:6px">Net Present Value & Internal Rate of Return</small>
+      <label>Discount rate (%)</label><input id="npvRate" type="number" value="10" step="0.1">
+      <label>Initial investment (negative)</label><input id="npvCF0" type="number" value="-50000">
+      <label>Cash flows (comma separated)</label><input id="npvCFs" type="text" value="15000,18000,20000,22000,25000">
+      <button class="mbtn grn" onclick="calcNPV()">CALCULATE NPV & IRR</button>
+      <div class="mres" id="npvres">—</div>
+    </div>
+
+    <!-- RENTAL YIELD -->
+    <div class="tabpanel" id="fin4">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:6px">Real estate rental yield analysis</small>
+      <label>Property value</label><input id="ryValue" type="number" value="200000">
+      <label>Monthly rent</label><input id="ryRent" type="number" value="1500">
+      <label>Annual expenses (maintenance, etc.)</label><input id="ryExp" type="number" value="3000">
+      <button class="mbtn grn" onclick="calcRentYield()">CALCULATE</button>
+      <div class="mres" id="ryres">—</div>
+    </div>
+
+    <!-- LOAN AMORTIZATION -->
+    <div class="tabpanel" id="fin5">
+      <small style="font-size:10px;color:#888;display:block;margin-bottom:6px">Loan amortization schedule</small>
+      <label>Loan amount</label><input id="laLoan" type="number" value="50000">
+      <label>Annual rate (%)</label><input id="laRate" type="number" value="15" step="0.1">
+      <label>Term (months)</label><input id="laMonths" type="number" value="36">
+      <button class="mbtn grn" onclick="calcAmortization()">CALCULATE</button>
+      <div class="mres" id="lares">—</div>
+      <div id="amorTable" style="max-height:200px;overflow-y:auto;margin-top:6px;font-family:'Share Tech Mono',monospace;font-size:10px"></div>
+    </div>
+
+    <button class="mbtn red" style="margin-top:4px" onclick="closeModal('finModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ HELP MODAL ═══════ -->
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <h3>❓ KEYBOARD SHORTCUTS</h3>
+    <div class="help-grid">
+      <span class="help-key">0-9</span><span class="help-desc">Number input</span>
+      <span class="help-key">+ - * /</span><span class="help-desc">Basic operators</span>
+      <span class="help-key">Enter / =</span><span class="help-desc">Calculate result</span>
+      <span class="help-key">Backspace</span><span class="help-desc">Delete last char</span>
+      <span class="help-key">Escape</span><span class="help-desc">Clear all (AC)</span>
+      <span class="help-key">p</span><span class="help-desc">Insert π</span>
+      <span class="help-key">s</span><span class="help-desc">sin(</span>
+      <span class="help-key">c</span><span class="help-desc">cos(</span>
+      <span class="help-key">t</span><span class="help-desc">tan(</span>
+      <span class="help-key">l</span><span class="help-desc">log(</span>
+      <span class="help-key">n</span><span class="help-desc">ln(</span>
+      <span class="help-key">r</span><span class="help-desc">√(</span>
+      <span class="help-key">^</span><span class="help-desc">Power (x^y)</span>
+      <span class="help-key">!</span><span class="help-desc">Factorial</span>
+    </div>
+    <div class="sec-title" style="margin-top:12px">TIPS</div>
+    <div style="font-size:11px;color:#666;line-height:1.8">
+      • Tap result to <b>copy</b> to clipboard<br>
+      • SHIFT + trig = inverse (sin⁻¹, cos⁻¹, tan⁻¹)<br>
+      • SHIFT + log = 10^x, SHIFT + ln = e^x<br>
+      • hyp button → then sin/cos/tan for sinh/cosh/tanh<br>
+      • nPr: type 10P3 | nCr: type 10C3<br>
+      • Factorial: type 5!<br>
+      • MODE → select advanced calculation modes
+    </div>
+    <button class="mbtn red" style="margin-top:10px" onclick="closeModal('helpModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ API KEY MODAL ═══════ -->
+<div class="modal-bg" id="apiModal">
+  <div class="modal">
+    <h3>🔑 AI Setup</h3>
+    <small style="font-size:11px;color:#888;display:block;margin-bottom:10px;line-height:1.6">
+      To use the AI Math Solver, you need a free Anthropic API key.<br>
+      Your key is stored <b>only on your device</b> — never sent anywhere except Anthropic.
+    </small>
+    <div style="background:#f0eeff;border-radius:10px;padding:10px;margin-bottom:10px;font-size:11px;color:#5649c0;line-height:1.7">
+      <b>How to get a free key:</b><br>
+      1. Go to <b>console.anthropic.com</b><br>
+      2. Sign up (free account)<br>
+      3. Go to API Keys → Create Key<br>
+      4. Copy and paste it below<br>
+      <br>
+      💡 Free tier gives you <b>$5 credit</b> — enough for ~500 maths questions
+    </div>
+    <label>Your Anthropic API Key:</label>
+    <input id="apiKeyInput" type="password" placeholder="sk-ant-api03-..." style="font-size:12px;letter-spacing:1px">
+    <div style="display:flex;gap:6px;margin-bottom:6px">
+      <button class="mbtn" style="flex:1" onclick="saveAPIKey()">💾 SAVE KEY</button>
+      <button class="mbtn red" style="flex:1" onclick="clearAPIKey()">🗑 CLEAR KEY</button>
+    </div>
+    <div class="mres" id="apiKeyStatus" style="font-size:11px">—</div>
+    <button class="mbtn red" style="margin-top:6px" onclick="closeModal('apiModal')">CLOSE</button>
+  </div>
+</div>
+
+<!-- ═══════ AI MATH SOLVER MODAL ═══════ -->
+<div class="modal-bg" id="aiModal">
+  <div class="modal" style="max-width:360px;height:85vh;display:flex;flex-direction:column;padding:0;overflow:hidden">
+    <!-- Header -->
+    <div style="padding:14px 16px 10px;border-bottom:1px solid #eee;flex-shrink:0">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:14px;font-weight:700;color:#1a1a2e">🤖 AI Math Solver</div>
+          <div style="font-size:9px;color:#888;letter-spacing:.5px">Powered by Claude AI</div>
+        </div>
+        <div style="display:flex;gap:4px;align-items:center">
+          <button onclick="openModal('apiModal')" style="background:#f0eeff;border:none;border-radius:8px;padding:5px 8px;cursor:pointer;font-size:12px" title="API Key Settings">⚙️</button>
+          <button onclick="closeModal('aiModal')" style="background:none;border:none;font-size:20px;cursor:pointer;color:#888;padding:2px 6px">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick prompts -->
+    <div style="padding:8px 12px;border-bottom:1px solid #f0f0f0;flex-shrink:0;overflow-x:auto;white-space:nowrap">
+      <span style="font-size:9px;color:#888;font-weight:700;letter-spacing:.5px">QUICK: </span>
+      <button class="qbtn" onclick="quickPrompt('Factor this expression')">Factor</button>
+      <button class="qbtn" onclick="quickPrompt('Differentiate step by step')">d/dx</button>
+      <button class="qbtn" onclick="quickPrompt('Integrate step by step')">∫ dx</button>
+      <button class="qbtn" onclick="quickPrompt('Solve this equation')">Solve</button>
+      <button class="qbtn" onclick="quickPrompt('Simplify')">Simplify</button>
+      <button class="qbtn" onclick="quickPrompt('Expand')">Expand</button>
+      <button class="qbtn" onclick="quickPrompt('Find the limit')">Limit</button>
+      <button class="qbtn" onclick="quickPrompt('Explain step by step')">Explain</button>
+    </div>
+
+    <!-- Chat messages -->
+    <div id="aiChat" style="flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+      <div class="ai-msg ai-msg-bot">
+        <div class="ai-bubble">
+          👋 Hi! I'm your AI math tutor. Ask me anything — algebra, calculus, statistics, matrices, word problems. I'll show full step-by-step working!<br><br>
+          <b>Examples:</b><br>
+          • "Factor x²−5x+6"<br>
+          • "Differentiate x³ln(x)"<br>
+          • "Solve 2x²+5x−3=0"<br>
+          • "∫x²eˣdx"<br>
+          • "Find eigenvalues of [[2,1],[1,2]]"
+        </div>
+      </div>
+    </div>
+
+    <!-- Input area -->
+    <div style="padding:8px 12px;border-top:1px solid #eee;flex-shrink:0;background:#fafafa">
+      <div style="display:flex;gap:6px;align-items:flex-end">
+        <textarea id="aiInput" placeholder="Type any maths question..." 
+          style="flex:1;border:1.5px solid #ddd;border-radius:10px;padding:8px 10px;font-family:'Rajdhani',sans-serif;font-size:13px;resize:none;height:40px;max-height:100px;background:#fff;color:#111;line-height:1.4"
+          onkeydown="aiKeyDown(event)" oninput="autoResize(this)"></textarea>
+        <button onclick="sendAI()" id="aiSendBtn"
+          style="background:#6c5ce7;border:none;border-radius:10px;color:#fff;padding:10px 14px;cursor:pointer;font-size:18px;flex-shrink:0;transition:filter .1s">➤</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px">
+        <span style="font-size:9px;color:#aaa">Enter to send • Shift+Enter for new line</span>
+        <button onclick="clearAIChat()" style="background:none;border:none;font-size:9px;color:#aaa;cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:700">CLEAR CHAT</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!--                  CALCULATOR BODY                   -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="calc">
+
+  <div class="hdr">
+    <div class="hdr-top">
+      <div>
+        <div class="model-name">CulHang <span>PLUS</span></div>
+        <div class="vpam">NATURAL-V.P.A.M.</div>
+      </div>
+      <div class="solar"><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div><div class="sc"></div></div>
+    </div>
+    <div class="hdr-bottom">
+      <span class="twopower">TWO WAY POWER</span>
+      <button class="dark-toggle" onclick="toggleDark()" title="Toggle dark mode">🌙</button>
+    </div>
+  </div>
+
+  <!-- Display -->
+  <div class="dsp-frame" id="dsp">
+    <div class="dsp-toprow">
+      <div class="inds">
+        <span class="ind" id="iS">S</span>
+        <span class="ind" id="iA">A</span>
+        <span class="ind" id="iM">M</span>
+        <span class="ind" id="iD">D</span>
+        <span class="ind" id="iR">R</span>
+        <span class="ind" id="iG">G</span>
+        <span class="ind" id="iHyp">HYP</span>
+        <span class="ind" id="iMode" style="font-size:7px;color:#6c5ce7"></span>
+      </div>
+      <div class="math-ind">Math ▼▲</div>
+    </div>
+    <div class="dsp-expr" id="expr"></div>
+    <div class="dsp-res" id="res" onclick="copyResult()">0</div>
+    <div class="copy-toast" id="copyToast">Copied!</div>
+  </div>
+
+  <div class="btn-area">
+
+    <!-- SHIFT / ALPHA / REPLAY / MODE / ON -->
+    <div class="top-row">
+      <button class="tp" onclick="doShift()">SHIFT</button>
+      <button class="tp alpha-btn" onclick="doAlpha()">ALPHA</button>
+      <button class="replay-disc" onclick="doReplay()">
+        <div class="up-down"><span>▲</span></div>
+        <div class="rarr"><span>◄</span><span style="font-size:5px;color:rgba(108,92,231,.4)">●</span><span>►</span></div>
+        <div class="up-down"><span>▼</span></div>
+      </button>
+      <button class="tp" onclick="openModal('modeModal')">MODE<br><span style="font-size:7px;opacity:.6">SETUP</span></button>
+      <button class="tp on-btn" onclick="doAC()">ON</button>
+    </div>
+
+    <!-- Row 1: CALC ∫ x⁻¹ log ln -->
+    <div class="brow r5">
+      <button class="btn md" onclick="doCalcBtn()"><span class="t">SOLVE</span><span class="ml" style="font-size:10px">CALC</span></button>
+      <button class="btn md" onclick="openModal('intModal')"><span class="t">d/dx</span><span class="ml" style="font-size:15px">∫</span></button>
+      <button class="btn md" onclick="doInverse()"><span class="t">x!</span><span class="ml">x⁻¹</span></button>
+      <button class="btn md" onclick="doLog()"><span class="t">10ˣ</span><span class="ml">log</span></button>
+      <button class="btn md" onclick="doLn()"><span class="t">eˣ</span><span class="ml">ln</span></button>
+    </div>
+
+    <!-- Row 2: frac √ x² xⁿ CONST UNIT -->
+    <div class="brow r6">
+      <button class="btn md" onclick="doFrac()"><span class="t">a b/c</span><span class="ml" style="font-size:14px">▣</span></button>
+      <button class="btn md" onclick="doSqrt()"><span class="t">∛</span><span class="ml">√</span></button>
+      <button class="btn md" onclick="doSquare()"><span class="t">√</span><span class="ml">x²</span></button>
+      <button class="btn md" onclick="inp('^(')"><span class="t">ˣ√</span><span class="ml" style="font-size:11px">xʸ</span></button>
+      <button class="btn md" onclick="openModal('constModal')"><span class="t">40</span><span class="ml" style="font-size:9px">CONST</span></button>
+      <button class="btn md" onclick="openModal('unitModal')"><span class="t">CONV</span><span class="ml" style="font-size:9px">UNIT</span></button>
+    </div>
+
+    <!-- Row 3: (-) °'" hyp sin cos tan -->
+    <div class="brow r6">
+      <button class="btn md" onclick="doNeg()"><span class="t">A</span><span class="ml">(-)</span></button>
+      <button class="btn md" onclick="inp('°')"><span class="t">B</span><span class="ml" style="font-size:10px">°'"</span></button>
+      <button class="btn md" onclick="doHyp()"><span class="t">C</span><span class="ml" style="font-size:11px">hyp</span></button>
+      <button class="btn md" onclick="doSin()"><span class="t" style="color:#5649c0">sin⁻¹</span><span class="ml">sin</span></button>
+      <button class="btn md" onclick="doCos()"><span class="t" style="color:#5649c0">cos⁻¹</span><span class="ml">cos</span></button>
+      <button class="btn md" onclick="doTan()"><span class="t" style="color:#5649c0">tan⁻¹</span><span class="ml">tan</span></button>
+    </div>
+
+    <!-- Row 4: RCL ENG ( ) S⇔D M+ -->
+    <div class="brow r6">
+      <button class="btn md" onclick="doRCL()"><span class="t">STO</span><span class="ml" style="font-size:11px">RCL</span></button>
+      <button class="btn md" onclick="doEng()"><span class="t">ENG</span><span class="ml" style="font-size:11px">ENG</span></button>
+      <button class="btn md" onclick="inp('(')"><span class="t">{ [</span><span class="ml">(</span></button>
+      <button class="btn md" onclick="inp(')')"><span class="t">} ]</span><span class="ml">)</span></button>
+      <button class="btn md" onclick="doSD()"><span class="t">%</span><span class="ml" style="font-size:10px">S⇔D</span></button>
+      <button class="btn md" onclick="doMplus()"><span class="t">M−</span><span class="ml">M+</span></button>
+    </div>
+
+    <div class="divl"></div>
+
+    <!-- Row 5: 7 8 9 DEL AC -->
+    <div class="brow r5">
+      <button class="btn lt" onclick="inp('7')"><span class="t">MATRIX</span><span class="ml">7</span></button>
+      <button class="btn lt" onclick="inp('8')"><span class="t">VECTOR</span><span class="ml">8</span></button>
+      <button class="btn lt" onclick="inp('9')"><span class="t">CLR</span><span class="ml">9</span></button>
+      <button class="btn pa" onclick="doDel()"><span class="t">INS</span><span class="ml">DEL</span></button>
+      <button class="btn pa" onclick="doAC()"><span class="t">OFF</span><span class="ml">AC</span></button>
+    </div>
+
+    <!-- Row 6: 4 5 6 × ÷ -->
+    <div class="brow r5">
+      <button class="btn lt" onclick="inp('4')"><span class="t">STAT</span><span class="ml">4</span></button>
+      <button class="btn lt" onclick="inp('5')"><span class="t">CMPLX</span><span class="ml">5</span></button>
+      <button class="btn lt" onclick="inp('6')"><span class="t">nPr</span><span class="ml">6</span></button>
+      <button class="btn md" onclick="inp('×')"><span class="t">Pol(</span><span class="ml">×</span></button>
+      <button class="btn md" onclick="inp('÷')"><span class="t">Rec(</span><span class="ml">÷</span></button>
+    </div>
+
+    <!-- Row 7: 1 2 3 + − -->
+    <div class="brow r5">
+      <button class="btn lt" onclick="inp('1')"><span class="t">HIST</span><span class="ml">1</span></button>
+      <button class="btn lt" onclick="inp('2')"><span class="t">BASE</span><span class="ml">2</span></button>
+      <button class="btn lt" onclick="inp('3')"><span class="t">FIN</span><span class="ml">3</span></button>
+      <button class="btn md" onclick="inp('+')"><span class="t">Pol</span><span class="ml">+</span></button>
+      <button class="btn md" onclick="inp('−')"><span class="t">Rec</span><span class="ml">−</span></button>
+    </div>
+
+    <!-- Row 8: 0 . ×10ˣ Ans = -->
+    <div class="brow r5">
+      <button class="btn lt" onclick="inp('0')"><span class="t">Rnd</span><span class="ml">0</span></button>
+      <button class="btn lt" onclick="inp('.')"><span class="t">RanInt</span><span class="ml">.</span></button>
+      <button class="btn lt" onclick="doExp()"><span class="t">π  e</span><span class="ml" style="font-size:9px">×10ˣ</span></button>
+      <button class="btn lt" onclick="doAns()"><span class="t">DRG►</span><span class="ml" style="font-size:11px">Ans</span></button>
+      <button class="btn pu" onclick="doEquals()"><span class="ml">=</span></button>
+    </div>
+
+    <!-- Quick access row -->
+    <div style="display:flex;gap:4px;margin-top:6px;padding:0 2px">
+      <button onclick="openHistory()" style="flex:1;background:#f0eeff;border:none;border-radius:10px;font-family:'Rajdhani',sans-serif;font-size:10px;font-weight:700;color:#6c5ce7;padding:7px 4px;cursor:pointer">📋 HISTORY</button>
+      <button onclick="openModal('finModal')" style="flex:1;background:#f0eeff;border:none;border-radius:10px;font-family:'Rajdhani',sans-serif;font-size:10px;font-weight:700;color:#6c5ce7;padding:7px 4px;cursor:pointer">💰 FINANCE</button>
+      <button onclick="openModal('helpModal')" style="flex:1;background:#f0eeff;border:none;border-radius:10px;font-family:'Rajdhani',sans-serif;font-size:10px;font-weight:700;color:#6c5ce7;padding:7px 4px;cursor:pointer">❓ HELP</button>
+    </div>
+    <div style="margin-top:4px;padding:0 2px">
+      <button onclick="openAIModal()" style="width:100%;background:linear-gradient(135deg,#6c5ce7,#a855f7);border:none;border-radius:12px;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;color:#fff;padding:9px 4px;cursor:pointer;box-shadow:0 4px 12px rgba(108,92,231,.35);letter-spacing:.5px">🤖 AI MATH SOLVER — Ask anything</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Install Banner -->
+<div id="installBanner" style="display:none;position:fixed;bottom:0;left:0;right:0;background:linear-gradient(135deg,#5a4a8a,#7a6ab0);color:#fff;padding:12px 16px;z-index:9999;font-family:'Rajdhani',sans-serif;box-shadow:0 -3px 12px rgba(0,0,0,.3)">
+  <div style="display:flex;align-items:center;justify-content:space-between;max-width:400px;margin:0 auto">
+    <div>
+      <div style="font-size:13px;font-weight:700">📲 Install CulHang</div>
+      <div style="font-size:10px;opacity:.8">Add to your home screen</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button onclick="installApp()" style="background:#ff8c00;border:none;border-radius:8px;color:#fff;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;padding:7px 14px;cursor:pointer">INSTALL</button>
+      <button onclick="document.getElementById('installBanner').style.display='none'" style="background:rgba(255,255,255,.2);border:none;border-radius:8px;color:#fff;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;padding:7px 10px;cursor:pointer">✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════
+let expression='', result='0', shiftOn=false, alphaOn=false, hypOn=false;
+let angleMode='deg', mem=0, lastNum=null, freshCalc=false;
+let calcMode='COMP', calcHistory=[], histIdx=-1;
+let darkMode = localStorage.getItem('culhang-dark')==='1';
+if(darkMode) document.body.classList.add('dark');
+
+// ════════════════════════════════════════════════════
+//  DISPLAY UPDATE
+// ════════════════════════════════════════════════════
+function upd(){
+  document.getElementById('expr').textContent = expression;
+  const r = document.getElementById('res');
+  r.textContent = result;
+  r.className = 'dsp-res';
+  if(result.includes('ERROR') || result.includes('error')) r.classList.add('error');
+  else if(result.length > 15) r.classList.add('xs');
+  else if(result.length > 11) r.classList.add('sm');
+  document.getElementById('iS').classList.toggle('on', shiftOn);
+  document.getElementById('iA').classList.toggle('on', alphaOn);
+  document.getElementById('iM').classList.toggle('on', mem !== 0);
+  document.getElementById('iD').classList.toggle('on', angleMode === 'deg');
+  document.getElementById('iR').classList.toggle('on', angleMode === 'rad');
+  document.getElementById('iG').classList.toggle('on', angleMode === 'gra');
+  document.getElementById('iHyp').classList.toggle('on', hypOn);
+  const mEl = document.getElementById('iMode');
+  mEl.textContent = calcMode !== 'COMP' ? calcMode : '';
+  mEl.classList.toggle('on', calcMode !== 'COMP');
+}
+
+// ════════════════════════════════════════════════════
+//  VIBRATION (pattern-based)
+// ════════════════════════════════════════════════════
+function vib(type='tap'){
+  if(!navigator.vibrate) return;
+  const patterns = { tap:10, eq:25, del:8, err:[30,20,30], shift:15 };
+  navigator.vibrate(patterns[type]||10);
+}
+
+// ════════════════════════════════════════════════════
+//  DARK MODE
+// ════════════════════════════════════════════════════
+function toggleDark(){
+  darkMode = !darkMode;
+  document.body.classList.toggle('dark', darkMode);
+  localStorage.setItem('culhang-dark', darkMode ? '1' : '0');
+  document.querySelector('.dark-toggle').textContent = darkMode ? '☀️' : '🌙';
+  vib('tap');
+}
+if(darkMode) document.querySelector('.dark-toggle').textContent = '☀️';
+
+// ════════════════════════════════════════════════════
+//  MODALS
+// ════════════════════════════════════════════════════
+function openModal(id){ document.getElementById(id).classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+function setMode(m){
+  calcMode = m; closeModal('modeModal'); doAC();
+  const map = {STAT:'statModal',EQN:'eqnModal',MATRIX:'matModal',VECTOR:'vecModal','BASE-N':'baseModal',CMPLX:'cmplxModal',TABLE:'tableModal'};
+  if(map[m]) setTimeout(()=>openModal(map[m]), 300);
+  result = m + ' MODE'; upd();
+  setTimeout(()=>{ result='0'; upd(); }, 1200);
+}
+
+// ════════════════════════════════════════════════════
+//  HISTORY PANEL
+// ════════════════════════════════════════════════════
+function openHistory(){
+  const list = document.getElementById('histList');
+  if(calcHistory.length === 0){
+    list.innerHTML = '<div class="hp-empty">No calculations yet</div>';
+  } else {
+    list.innerHTML = [...calcHistory].reverse().map((h,i)=>`
+      <div class="hp-item" onclick="recallHistory(${calcHistory.length-1-i})">
+        <div class="hp-expr">${h.expr}</div>
+        <div class="hp-result">= ${h.result}</div>
+      </div>`).join('');
+  }
+  document.getElementById('histPanel').classList.add('open');
+  document.getElementById('histOverlay').classList.add('show');
+  vib('tap');
+}
+function closeHistory(){
+  document.getElementById('histPanel').classList.remove('open');
+  document.getElementById('histOverlay').classList.remove('show');
+}
+function recallHistory(idx){
+  const h = calcHistory[idx];
+  expression = h.expr;
+  result = h.result;
+  lastNum = parseFloat(h.result.replace(/[^\d.\-e]/g,''));
+  freshCalc = true;
+  upd(); closeHistory(); vib('tap');
+}
+
+// ════════════════════════════════════════════════════
+//  COPY RESULT
+// ════════════════════════════════════════════════════
+function copyResult(){
+  if(result === '0' || result === '') return;
+  navigator.clipboard.writeText(result).catch(()=>{});
+  const t = document.getElementById('copyToast');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1500);
+  vib('tap');
+}
+
+// ════════════════════════════════════════════════════
+//  BUTTON RIPPLE EFFECT
+// ════════════════════════════════════════════════════
+document.addEventListener('pointerdown', e=>{
+  const btn = e.target.closest('.btn,.tp,.mbtn,.mitem,.replay-disc');
+  if(!btn) return;
+  const r = document.createElement('span');
+  r.className = 'btn-ripple';
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+  btn.style.position = 'relative';
+  btn.style.overflow = 'hidden';
+  btn.appendChild(r);
+  setTimeout(()=>r.remove(), 500);
+});
+
+// ════════════════════════════════════════════════════
+//  INPUT
+// ════════════════════════════════════════════════════
+function inp(v){
+  if(freshCalc && /^\d$/.test(v)){ expression=''; freshCalc=false; }
+  else if(freshCalc) freshCalc=false;
+  shiftOn=false; alphaOn=false;
+  expression += v; upd(); vib('tap');
+}
+function doShift(){ shiftOn=!shiftOn; alphaOn=false; hypOn=false; upd(); vib('shift'); }
+function doAlpha(){ alphaOn=!alphaOn; shiftOn=false; hypOn=false; upd(); vib('shift'); }
+function doHyp(){ hypOn=!hypOn; shiftOn=false; upd(); vib('shift'); }
+
+// ════════════════════════════════════════════════════
+//  TRIG
+// ════════════════════════════════════════════════════
+function doSin(){ if(freshCalc){expression='';freshCalc=false;} expression+=shiftOn?'sin⁻¹(':hypOn?'sinh(':'sin('; shiftOn=false;hypOn=false;upd();vib('tap'); }
+function doCos(){ if(freshCalc){expression='';freshCalc=false;} expression+=shiftOn?'cos⁻¹(':hypOn?'cosh(':'cos('; shiftOn=false;hypOn=false;upd();vib('tap'); }
+function doTan(){ if(freshCalc){expression='';freshCalc=false;} expression+=shiftOn?'tan⁻¹(':hypOn?'tanh(':'tan('; shiftOn=false;hypOn=false;upd();vib('tap'); }
+
+// ════════════════════════════════════════════════════
+//  LOG / LN / SQRT / POWER
+// ════════════════════════════════════════════════════
+function doLog(){ if(freshCalc){expression='';freshCalc=false;} expression+=shiftOn?'10^(':'log('; shiftOn=false;upd();vib('tap'); }
+function doLn(){  if(freshCalc){expression='';freshCalc=false;} expression+=shiftOn?'e^(':'ln(';  shiftOn=false;upd();vib('tap'); }
+function doSqrt(){ if(freshCalc){expression='';freshCalc=false;} expression+=shiftOn?'∛(':'√('; shiftOn=false;upd();vib('tap'); }
+function doSquare(){ if(expression===''&&lastNum!==null)expression=String(lastNum); expression+='^2'; upd();vib('tap'); }
+function doInverse(){ if(expression===''&&lastNum!==null)expression=String(lastNum); expression+='^(-1)'; upd();vib('tap'); }
+function doFrac(){ if(freshCalc){expression='';freshCalc=false;} expression+='('; upd();vib('tap'); }
+function doNeg(){ if(expression==='')expression='-'; else if(expression[0]==='-')expression=expression.slice(1); else expression='-'+expression; upd();vib('tap'); }
+
+// ════════════════════════════════════════════════════
+//  EXP / ANS / MEMORY / ENG / S⇔D
+// ════════════════════════════════════════════════════
+function doExp(){
+  if(freshCalc){expression='';freshCalc=false;}
+  if(shiftOn){expression+='π';shiftOn=false;}
+  else if(alphaOn){expression+='e';alphaOn=false;}
+  else expression+='×10^(';
+  upd();vib('tap');
+}
+function doAns(){ if(lastNum!==null){if(freshCalc){expression='';freshCalc=false;}expression+=fmt(lastNum);} upd();vib('tap'); }
+function doMplus(){
+  if(lastNum!==null){
+    if(shiftOn){mem-=lastNum;shiftOn=false;}else mem+=lastNum;
+    result='M='+fmt(mem); upd();
+    setTimeout(()=>{result=lastNum!==null?fmt(lastNum):'0';upd();},900);
+  }vib('tap');
+}
+function doRCL(){
+  if(shiftOn){shiftOn=false;result='STO ready';upd();vib('shift');return;}
+  if(freshCalc){expression='';freshCalc=false;}
+  expression+=fmt(mem); upd();vib('tap');
+}
+function doEng(){
+  if(lastNum!==null&&lastNum!==0){
+    const exp=Math.floor(Math.log10(Math.abs(lastNum)));
+    const engExp=Math.floor(exp/3)*3;
+    const m=lastNum/Math.pow(10,engExp);
+    result=fmt(m)+'×10^'+engExp; upd();
+  }vib('tap');
+}
+function doSD(){
+  if(lastNum!==null){
+    const frac=toFraction(lastNum);
+    if(frac&&result===fmt(lastNum))result=frac;
+    else result=fmt(lastNum);
+    upd();
+  }vib('tap');
+}
+function toFraction(x){
+  if(Number.isInteger(x))return null;
+  let bN=1,bD=1,bE=Infinity;
+  for(let d=1;d<=1000;d++){const n=Math.round(x*d);const e=Math.abs(x-n/d);if(e<bE){bE=e;bN=n;bD=d;}if(e<1e-10)break;}
+  if(bE>1e-6)return null;
+  const g=gcd(Math.abs(bN),bD);return(bN/g)+'/'+(bD/g);
+}
+function gcd(a,b){return b===0?a:gcd(b,a%b);}
+
+// ════════════════════════════════════════════════════
+//  CALC / REPLAY / DEL / AC
+// ════════════════════════════════════════════════════
+function doCalcBtn(){ if(calcMode==='EQN')openModal('eqnModal'); else{result='x=?';upd();}vib('tap'); }
+function doReplay(){
+  if(calcHistory.length>0){
+    histIdx=calcHistory.length-1;
+    expression=calcHistory[histIdx].expr;
+    freshCalc=false; upd();
+  }vib('tap');
+}
+function doDel(){ if(expression.length>0)expression=expression.slice(0,-1); if(expression==='')result='0'; upd();vib('del'); }
+function doAC(){ expression='';result='0';lastNum=null;freshCalc=false;shiftOn=false;alphaOn=false;hypOn=false;upd();vib('tap'); }
+
+// ════════════════════════════════════════════════════
+//  MODE keyboard shortcuts
+// ════════════════════════════════════════════════════
+function openModeShortcut(key){
+  const map={'7':'matModal','8':'vecModal','4':'statModal','5':'cmplxModal','2':'baseModal','3':'finModal','1':'histPanel'};
+  if(map[key]){
+    if(key==='1'){openHistory();return;}
+    openModal(map[key]);
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  EQUALS
+// ════════════════════════════════════════════════════
+function doEquals(){
+  if(expression==='')return;
+  try{
+    const v = evaluate(expression);
+    calcHistory.push({expr:expression, result:fmt(v)});
+    if(calcHistory.length>50)calcHistory.shift();
+    result=fmt(v); lastNum=v; freshCalc=true;
+  }catch(e){
+    flashErr();
+    result=e.message||'Syntax ERROR';
+    expression=''; freshCalc=false;
+  }
+  upd(); vib('eq');
+}
+
+// ════════════════════════════════════════════════════
+//  CORE EVALUATOR
+// ════════════════════════════════════════════════════
+function makeTrigFns(mode){
+  const toR=mode==='deg'?'x*Math.PI/180':mode==='gra'?'x*Math.PI/200':'x';
+  const frR=mode==='deg'?'v*180/Math.PI':mode==='gra'?'v*200/Math.PI':'v';
+  return{
+    _sin:`x=>Math.sin(${toR})`,
+    _cos:`x=>Math.cos(${toR})`,
+    _tan:`x=>{const _t=Math.tan(${toR});if(Math.abs(_t)>1e15)throw{message:'Math ERROR'};return _t;}`,
+    _asin:`x=>{if(Math.abs(x)>1)throw{message:'Math ERROR'};const _v=Math.asin(x);return(v=>${frR})(_v);}`,
+    _acos:`x=>{if(Math.abs(x)>1)throw{message:'Math ERROR'};const _v=Math.acos(x);return(v=>${frR})(_v);}`,
+    _atan:`x=>{const _v=Math.atan(x);return(v=>${frR})(_v);}`,
+  };
+}
+
+function evaluate(raw){
+  let e=raw
+    .replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-')
+    .replace(/π/g,'(Math.PI)').replace(/([+\-*\/\(,\^]|^)(e)([+\-*\/\)\s,\^]|$)/g, (m,a,e,b)=>a+'(Math.E)'+b)
+    .replace(/\^/g,'**')
+    .replace(/∛\(/g,'Math.cbrt(').replace(/√\(/g,'Math.sqrt(')
+    .replace(/log\(/g,'_log(').replace(/ln\(/g,'Math.log(')
+    .replace(/sinh\(/g,'Math.sinh(').replace(/cosh\(/g,'Math.cosh(').replace(/tanh\(/g,'Math.tanh(')
+    .replace(/sin⁻¹\(/g,'_ASIN(').replace(/cos⁻¹\(/g,'_ACOS(').replace(/tan⁻¹\(/g,'_ATAN(')
+    .replace(/sin\(/g,'_sin(').replace(/cos\(/g,'_cos(').replace(/tan\(/g,'_tan(')
+    .replace(/_ASIN\(/g,'_asin(').replace(/_ACOS\(/g,'_acos(').replace(/_ATAN\(/g,'_atan(')
+    .replace(/Abs\(/g,'Math.abs(')
+    .replace(/(\d+(?:\.\d+)?)\s*!/g,'_fact($1)')
+    .replace(/(\d+)P(\d+)/g,'_nPr($1,$2)')
+    .replace(/(\d+)C(\d+)/g,'_nCr($1,$2)')
+    .replace(/(\d+(?:\.\d+)?)%/g,'($1/100)')
+    .replace(/°/g,'+');
+
+  const tf=makeTrigFns(angleMode);
+  const _log=`(a,b)=>{if(b===undefined){if(a<=0)throw{message:'Math ERROR'};return Math.log10(a);}if(a<=0||b<=0||b===1)throw{message:'Math ERROR'};return Math.log(b)/Math.log(a);}`;
+  const _fact=`n=>{if(n<0||!Number.isInteger(n))throw{message:'Math ERROR'};if(n>69)throw{message:'Math ERROR'};let r=1;for(let i=2;i<=n;i++)r*=i;return r;}`;
+  const _nPr=`(n,r)=>{const f=n=>{let r=1;for(let i=2;i<=n;i++)r*=i;return r;};if(r>n)throw{message:'Math ERROR'};return f(n)/f(n-r);}`;
+  const _nCr=`(n,r)=>{const f=n=>{let r=1;for(let i=2;i<=n;i++)r*=i;return r;};if(r>n)throw{message:'Math ERROR'};return f(n)/(f(r)*f(n-r));}`;
+
+  let val;
+  try{
+    val=Function(`"use strict";
+      const _sin=${tf._sin},_cos=${tf._cos},_tan=${tf._tan},
+            _asin=${tf._asin},_acos=${tf._acos},_atan=${tf._atan},
+            _log=${_log},_fact=${_fact},_nPr=${_nPr},_nCr=${_nCr};
+      return(${e});`)();
+  }catch(err){if(err&&err.message)throw err;throw{message:'Syntax ERROR'};}
+  if(typeof val!=='number'||isNaN(val))throw{message:'Math ERROR'};
+  if(!isFinite(val))throw{message:'Overflow ERROR'};
+  return val;
+}
+
+// ════════════════════════════════════════════════════
+//  SAFE EVAL FOR MODALS
+// ════════════════════════════════════════════════════
+function safeEval(fx, xVal){
+  let e=fx
+    .replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-')
+    .replace(/π/g,'(Math.PI)')
+    .replace(/\^/g,'**')
+    // e constant — standalone e not part of exp/sin etc
+    .replace(/([+\-*\/\(,\^]|^)(e)([+\-*\/\)\s,\^]|$)/g,(m,a,ex,b)=>a+'(Math.E)'+b)
+    // trig — handle inverse BEFORE forward
+    .replace(/asin\(/g,'Math.asin(').replace(/acos\(/g,'Math.acos(').replace(/atan\(/g,'Math.atan(')
+    .replace(/sinh\(/g,'Math.sinh(').replace(/cosh\(/g,'Math.cosh(').replace(/tanh\(/g,'Math.tanh(')
+    .replace(/sin\(/g,'Math.sin(').replace(/cos\(/g,'Math.cos(').replace(/tan\(/g,'Math.tan(')
+    // math functions
+    .replace(/sqrt\(/g,'Math.sqrt(').replace(/cbrt\(/g,'Math.cbrt(')
+    .replace(/log\(/g,'Math.log10(').replace(/ln\(/g,'Math.log(')
+    .replace(/exp\(/g,'Math.exp(').replace(/abs\(/g,'Math.abs(')
+    .replace(/floor\(/g,'Math.floor(').replace(/ceil\(/g,'Math.ceil(')
+    .replace(/round\(/g,'Math.round(').replace(/pow\(/g,'Math.pow(');
+  return Function('x',`"use strict";
+    const sin=Math.sin,cos=Math.cos,tan=Math.tan,
+          asin=Math.asin,acos=Math.acos,atan=Math.atan,
+          sinh=Math.sinh,cosh=Math.cosh,tanh=Math.tanh,
+          sqrt=Math.sqrt,cbrt=Math.cbrt,log=Math.log10,
+          ln=Math.log,exp=Math.exp,abs=Math.abs,
+          PI=Math.PI,E=Math.E;
+    return(${e});`)(xVal);
+}
+
+// ════════════════════════════════════════════════════
+//  FORMATTER
+// ════════════════════════════════════════════════════
+function fmt(n){
+  try{
+    if(n===null||n===undefined)return'0';
+    n=Number(n);
+    if(isNaN(n))return'Math ERROR';
+    if(!isFinite(n))return n>0?'Overflow':'-Overflow';
+    if(n===0)return'0';
+    if(Number.isInteger(n)&&Math.abs(n)<1e15)return String(n);
+    if(Math.abs(n)>=1e10||(Math.abs(n)<1e-4)){
+      let s=n.toExponential(9).replace(/\.?0+(e)/,'$1');
+      return s.replace('e+','×10^').replace('e-','×10^-').replace('e','×10^');
+    }
+    let s=n.toPrecision(10);
+    if(s.includes('.'))s=s.replace(/\.?0+$/,'');
+    return s;
+  }catch(e){return String(n);}
+}
+function fmtN(n,dp=4){
+  try{
+    n=Number(n);
+    if(isNaN(n)||!isFinite(n))return'ERROR';
+    if(Number.isInteger(n))return String(n);
+    return String(parseFloat(n.toFixed(dp)));
+  }catch(e){return'ERROR';}
+}
+function fmtCurrency(n){ return n.toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function flashErr(){
+  const d=document.getElementById('dsp');
+  d.classList.remove('eflash');void d.offsetWidth;d.classList.add('eflash');
+  vib('err');
+}
+
+// ════════════════════════════════════════════════════
+//  EQN SOLVERS
+// ════════════════════════════════════════════════════
+function eqnTab(n){ switchTab('eqnModal',n); }
+
+function solveLinear2(){
+  const a=+v('e1a'),b=+v('e1b'),c=+v('e1c'),d=+v('e1d'),e=+v('e1e'),f=+v('e1f');
+  const det=a*e-b*d;
+  if(Math.abs(det)<1e-12){set('eqn1res','No unique solution (det=0)');return;}
+  set('eqn1res',`x = ${fmtN(((c*e-b*f)/det),6)}\ny = ${fmtN(((a*f-c*d)/det),6)}`);
+}
+
+function solveLinear3(){
+  const arr=[+v('e3a'),+v('e3b'),+v('e3c'),+v('e3d'),+v('e3e'),+v('e3f'),+v('e3g'),+v('e3h'),+v('e3i'),+v('e3j'),+v('e3k'),+v('e3l')];
+  const M=[[arr[0],arr[1],arr[2],arr[3]],[arr[4],arr[5],arr[6],arr[7]],[arr[8],arr[9],arr[10],arr[11]]];
+  const res=gaussElim(M,3);
+  if(!res){set('eqn2res','No unique solution');return;}
+  set('eqn2res',`x = ${fmtN(res[0],6)}\ny = ${fmtN(res[1],6)}\nz = ${fmtN(res[2],6)}`);
+}
+
+function gaussElim(M,n){
+  for(let col=0;col<n;col++){
+    let maxR=col;
+    for(let r=col+1;r<n;r++)if(Math.abs(M[r][col])>Math.abs(M[maxR][col]))maxR=r;
+    [M[col],M[maxR]]=[M[maxR],M[col]];
+    if(Math.abs(M[col][col])<1e-12)return null;
+    for(let r=0;r<n;r++){if(r===col)continue;const f=M[r][col]/M[col][col];for(let c=col;c<=n;c++)M[r][c]-=f*M[col][c];}
+  }
+  return Array.from({length:n},(_,i)=>M[i][n]/M[i][i]);
+}
+
+function solveQuad(){
+  const a=+v('qa'),b=+v('qb'),c=+v('qc');
+  if(Math.abs(a)<1e-12){set('eqn3res','a cannot be 0');return;}
+  const disc=b*b-4*a*c;
+  if(disc>=0){
+    set('eqn3res',`x₁ = ${fmtN((-b+Math.sqrt(disc))/(2*a),8)}\nx₂ = ${fmtN((-b-Math.sqrt(disc))/(2*a),8)}`);
+  }else{
+    const re=-b/(2*a),im=Math.sqrt(-disc)/(2*a);
+    set('eqn3res',`x₁ = ${fmtN(re,6)} + ${fmtN(im,6)}i\nx₂ = ${fmtN(re,6)} − ${fmtN(im,6)}i`);
+  }
+}
+
+function solveCubic(){
+  let a=+v('ca'),b=+v('cb'),c=+v('cc'),d=+v('cd');
+  if(Math.abs(a)<1e-12){set('eqn4res','a cannot be 0');return;}
+  b/=a;c/=a;d/=a;
+  const p=c-b*b/3,q=2*b*b*b/27-b*c/3+d;
+  const D=q*q/4+p*p*p/27;
+  let roots=[];
+  if(D>1e-10){const u=Math.cbrt(-q/2+Math.sqrt(D)),w=Math.cbrt(-q/2-Math.sqrt(D));roots=[u+w-b/3];}
+  else if(D>-1e-10){const u=Math.cbrt(-q/2);roots=[2*u-b/3,-u-b/3];}
+  else{const r=Math.sqrt(-p*p*p/27),th=Math.acos(Math.max(-1,Math.min(1,-q/(2*r)))),m=2*Math.cbrt(r);roots=[m*Math.cos(th/3)-b/3,m*Math.cos((th+2*Math.PI)/3)-b/3,m*Math.cos((th+4*Math.PI)/3)-b/3];}
+  set('eqn4res',roots.map((r,i)=>`x${i+1} = ${fmtN(r,8)}`).join('\n'));
+}
+
+// ════════════════════════════════════════════════════
+//  STATISTICS
+// ════════════════════════════════════════════════════
+function statTab(n){ switchTab('statModal',n); }
+
+function calcStat1(){
+  const xs=v('stat1x').split(',').map(Number).filter(x=>!isNaN(x));
+  const fv=v('stat1f').split(',').map(Number);
+  const freq=(fv.length===xs.length&&fv.every(f=>!isNaN(f)&&f>0))?fv:xs.map(()=>1);
+  const N=freq.reduce((a,b)=>a+b,0);
+  const mean=xs.reduce((s,x,i)=>s+x*freq[i],0)/N;
+  const varP=xs.reduce((s,x,i)=>s+freq[i]*(x-mean)**2,0)/N;
+  const varS=N>1?xs.reduce((s,x,i)=>s+freq[i]*(x-mean)**2,0)/(N-1):0;
+  const sumX=xs.reduce((s,x,i)=>s+x*freq[i],0);
+  const sumX2=xs.reduce((s,x,i)=>s+x*x*freq[i],0);
+  const sorted=[...xs].sort((a,b)=>a-b);
+  const mid=Math.floor(sorted.length/2);
+  const median=sorted.length%2===0?(sorted[mid-1]+sorted[mid])/2:sorted[mid];
+  set('stat1res',`n = ${N}  |  Σx = ${fmtN(sumX,4)}  |  Σx² = ${fmtN(sumX2,4)}\nx̄ mean   = ${fmtN(mean,6)}\nMedian   = ${fmtN(median,6)}\nσ (pop)  = ${fmtN(Math.sqrt(varP),6)}\ns (samp) = ${fmtN(Math.sqrt(varS),6)}\nσ² var   = ${fmtN(varP,6)}\nMin = ${Math.min(...xs)}  |  Max = ${Math.max(...xs)}\nRange = ${fmtN(Math.max(...xs)-Math.min(...xs),6)}`);
+}
+
+function calcStat2(){
+  const xs=v('stat2x').split(',').map(Number);
+  const ys=v('stat2y').split(',').map(Number);
+  const type=v('regType');
+  const n=xs.length;
+  if(n<2||n!==ys.length){set('stat2res','Need equal x,y data (min 2 points)');return;}
+  const mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;
+  let res='';
+  if(type==='lin'){
+    const b=xs.reduce((s,x,i)=>s+(x-mx)*(ys[i]-my),0)/xs.reduce((s,x)=>s+(x-mx)**2,0);
+    const a=my-b*mx;
+    const ss_res=ys.reduce((s,y,i)=>s+(y-(a+b*xs[i]))**2,0);
+    const ss_tot=ys.reduce((s,y)=>s+(y-my)**2,0);
+    const r=Math.sign(b)*Math.sqrt(Math.max(0,1-ss_res/ss_tot));
+    res=`y = ${fmtN(a,6)} + ${fmtN(b,6)}x\na = ${fmtN(a,6)}\nb = ${fmtN(b,6)}\nr = ${fmtN(r,6)}\nr² = ${fmtN(r*r,6)}`;
+  }else if(type==='exp'){
+    const lny=ys.map(y=>Math.log(Math.abs(y)));
+    const mx2=xs.reduce((a,b)=>a+b)/n,mly=lny.reduce((a,b)=>a+b)/n;
+    const b=xs.reduce((s,x,i)=>s+(x-mx2)*(lny[i]-mly),0)/xs.reduce((s,x)=>s+(x-mx2)**2,0);
+    const a=Math.exp(mly-b*mx2);
+    res=`y = ${fmtN(a,6)} · e^(${fmtN(b,6)}x)\na = ${fmtN(a,6)}\nb = ${fmtN(b,6)}`;
+  }else if(type==='log'){
+    const lnx=xs.map(x=>Math.log(x));
+    const mlx=lnx.reduce((a,b)=>a+b)/n;
+    const b=lnx.reduce((s,x,i)=>s+(x-mlx)*(ys[i]-my),0)/lnx.reduce((s,x)=>s+(x-mlx)**2,0);
+    const a=my-b*mlx;
+    res=`y = ${fmtN(a,6)} + ${fmtN(b,6)}·ln(x)\na = ${fmtN(a,6)}\nb = ${fmtN(b,6)}`;
+  }else if(type==='pow'){
+    const lnx=xs.map(x=>Math.log(x)),lny=ys.map(y=>Math.log(y));
+    const mlx=lnx.reduce((a,b)=>a+b)/n,mly=lny.reduce((a,b)=>a+b)/n;
+    const b=lnx.reduce((s,x,i)=>s+(x-mlx)*(lny[i]-mly),0)/lnx.reduce((s,x)=>s+(x-mlx)**2,0);
+    const a=Math.exp(mly-b*mlx);
+    res=`y = ${fmtN(a,6)} · x^${fmtN(b,6)}\na = ${fmtN(a,6)}\nb = ${fmtN(b,6)}`;
+  }
+  set('stat2res',res);
+}
+
+// ════════════════════════════════════════════════════
+//  CALCULUS
+// ════════════════════════════════════════════════════
+function intTab(n){ switchTab('intModal',n); }
+
+function calcIntegral(){
+  try{
+    const fx=v('intfx');
+    const a=+v('intA'),b=+v('intB');
+    if(a===b){set('intres','∫f(x)dx = 0 (same limits)');return;}
+    const n=1000;const h=(b-a)/n;
+    let s=safeEval(fx,a)+safeEval(fx,b);
+    for(let i=1;i<n;i++)s+=(i%2===0?2:4)*safeEval(fx,a+i*h);
+    const result=s*h/3;
+    set('intres',`∫f(x)dx from ${a} to ${b}\n= ${fmtN(result,10)}\n\nUsing: Simpson's rule (n=1000)`);
+  }catch(e){set('intres','ERROR: Check f(x) syntax\nUse: x^2, sin(x), log(x), sqrt(x)');}
+}
+
+function calcDiff(){
+  try{
+    const fx=v('difffx');
+    const x=+v('diffX');
+    const h=1e-7;
+    const fprime=(safeEval(fx,x+h)-safeEval(fx,x-h))/(2*h);
+    set('diffres',`f'(${x}) = ${fmtN(fprime,10)}\n\nUsing: central difference\nh = ${h}`);
+  }catch(e){set('diffres','ERROR: Check f(x) syntax');}
+}
+
+function calcDiff2(){
+  try{
+    const fx=v('difffx');
+    const x=+v('diffX');
+    const h=1e-5;
+    const f2=(safeEval(fx,x+h)-2*safeEval(fx,x)+safeEval(fx,x-h))/(h*h);
+    set('diff2res',`f''(${x}) = ${fmtN(f2,8)}\n\nUsing: second-order central diff`);
+  }catch(e){set('diff2res','ERROR: Check f(x) syntax');}
+}
+
+function calcSigma(){
+  try{
+    const fx=v('sigfx');
+    const a=Math.round(+v('sigA')),b=Math.round(+v('sigB'));
+    if(Math.abs(b-a)>10000)throw'Range too large (max 10000 terms)';
+    let s=0;
+    const steps=[];
+    for(let x=a;x<=b;x++){
+      const val=safeEval(fx,x);
+      s+=val;
+      if(steps.length<5)steps.push(`f(${x})=${fmtN(val,4)}`);
+    }
+    set('sigres',`Σf(x) from x=${a} to ${b}\n= ${fmtN(s,10)}\n\nFirst terms: ${steps.join(', ')}${b-a>4?', ...':''}`);
+  }catch(e){set('sigres','ERROR: '+e);}
+}
+
+// ── Newton-Raphson Root Finder ──
+function calcNR(){
+  try{
+    const fx=v('nrfx');
+    let x=+v('nrx0');
+    const maxIter=Math.min(50,Math.max(1,+v('nriter')));
+    const h=1e-7;
+    let log=`Starting x₀ = ${x}\n${'─'.repeat(30)}\n`;
+    let converged=false;
+    for(let i=1;i<=maxIter;i++){
+      const fval=safeEval(fx,x);
+      const fprime=(safeEval(fx,x+h)-safeEval(fx,x-h))/(2*h);
+      if(Math.abs(fprime)<1e-14)throw'Derivative ≈ 0 (try different x₀)';
+      const xnew=x-fval/fprime;
+      log+=`iter ${i}: x = ${fmtN(xnew,10)},  f(x) = ${fmtN(fval,6)}\n`;
+      if(Math.abs(xnew-x)<1e-12&&Math.abs(fval)<1e-10){
+        x=xnew; converged=true;
+        log+=`${'─'.repeat(30)}\n✅ Converged!\nRoot ≈ ${fmtN(x,12)}\nf(root) = ${fmtN(safeEval(fx,x),8)}`;
+        break;
+      }
+      x=xnew;
+    }
+    if(!converged) log+=`${'─'.repeat(30)}\n⚠️ Best estimate: ${fmtN(x,10)}\nf(x) = ${fmtN(safeEval(fx,x),8)}\n(try more iterations or different x₀)`;
+    set('nrres',log);
+  }catch(e){set('nrres','ERROR: '+e);}
+}
+
+// ── Numerical Limit ──
+function calcLimit(){
+  try{
+    const fx=v('limfx');
+    const a=+v('lima');
+    const eps=[0.1,0.01,0.001,0.0001,0.00001];
+    let log=`lim f(x) as x → ${a}\n${'─'.repeat(30)}\n`;
+    let leftVals=[], rightVals=[];
+    log+=`From LEFT (x → ${a}⁻):\n`;
+    for(const e of eps){
+      try{
+        const val=safeEval(fx,a-e);
+        leftVals.push(isFinite(val)?val:null);
+        log+=`  x=${fmtN(a-e,6)}: f(x)=${isFinite(val)?fmtN(val,8):'∞'}\n`;
+      }catch(err){log+=`  x=${fmtN(a-e,6)}: undefined\n`;}
+    }
+    log+=`From RIGHT (x → ${a}⁺):\n`;
+    for(const e of eps){
+      try{
+        const val=safeEval(fx,a+e);
+        rightVals.push(isFinite(val)?val:null);
+        log+=`  x=${fmtN(a+e,6)}: f(x)=${isFinite(val)?fmtN(val,8):'∞'}\n`;
+      }catch(err){log+=`  x=${fmtN(a+e,6)}: undefined\n`;}
+    }
+    // Estimate limit
+    const L=leftVals.filter(v=>v!==null),R=rightVals.filter(v=>v!==null);
+    if(L.length&&R.length){
+      const lL=L[L.length-1],lR=R[R.length-1];
+      log+=`${'─'.repeat(30)}\n`;
+      if(Math.abs(lL-lR)<1e-4){
+        log+=`✅ Limit ≈ ${fmtN((lL+lR)/2,8)}`;
+      }else{
+        log+=`⚠️ Left limit ≈ ${fmtN(lL,6)}\n   Right limit ≈ ${fmtN(lR,6)}\n   Limit does NOT exist`;
+      }
+    }
+    set('limres',log);
+  }catch(e){set('limres','ERROR: '+e);}
+}
+
+// ════════════════════════════════════════════════════
+//  MATRIX
+// ════════════════════════════════════════════════════
+function matTab(n){ switchTab('matModal',n); }
+function buildMatInput(id){
+  const r=+v('mat'+id+'r'),c=+v('mat'+id+'c');
+  let h=`<div class="matrix-grid" style="grid-template-columns:repeat(${c},1fr)">`;
+  for(let i=0;i<r;i++)for(let j=0;j<c;j++)h+=`<input type="number" id="m${id}${i}${j}" value="${i===j?1:0}">`;
+  document.getElementById('mat'+id+'input').innerHTML=h+'</div>';
+}
+function getMatrix(id){
+  const r=+v('mat'+id+'r'),c=+v('mat'+id+'c');
+  return Array.from({length:r},(_,i)=>Array.from({length:c},(_,j)=>+v(`m${id}${i}${j}`)));
+}
+function fmtMatrix(M){return M.map(r=>r.map(x=>fmtN(x,4)).join('\t')).join('\n');}
+function matMul(A,B){const m=A.length,k=A[0].length,n=B[0].length;if(k!==B.length)return null;return Array.from({length:m},(_,i)=>Array.from({length:n},(_,j)=>A[i].reduce((s,_,l)=>s+A[i][l]*B[l][j],0)));}
+function matDet(M){let mat=M.map(r=>[...r]);let sign=1,det=1,n=M.length;for(let c=0;c<n;c++){let maxR=c;for(let r=c+1;r<n;r++)if(Math.abs(mat[r][c])>Math.abs(mat[maxR][c]))maxR=r;if(maxR!==c){[mat[c],mat[maxR]]=[mat[maxR],mat[c]];sign*=-1;}if(Math.abs(mat[c][c])<1e-12)return 0;det*=mat[c][c];for(let r=c+1;r<n;r++){const f=mat[r][c]/mat[c][c];for(let j=c;j<n;j++)mat[r][j]-=f*mat[c][j];}}return sign*det;}
+function matInv(M){const n=M.length;const aug=M.map((r,i)=>[...r,...Array.from({length:n},(_,j)=>i===j?1:0)]);for(let c=0;c<n;c++){let maxR=c;for(let r=c+1;r<n;r++)if(Math.abs(aug[r][c])>Math.abs(aug[maxR][c]))maxR=r;[aug[c],aug[maxR]]=[aug[maxR],aug[c]];const piv=aug[c][c];if(Math.abs(piv)<1e-12)return null;for(let j=0;j<2*n;j++)aug[c][j]/=piv;for(let r=0;r<n;r++){if(r===c)continue;const f=aug[r][c];for(let j=0;j<2*n;j++)aug[r][j]-=f*aug[c][j];}}return aug.map(r=>r.slice(n));}
+function matOp(op){
+  const A=getMatrix('A'),B=getMatrix('B');let res='';
+  if(op==='add'){res=A.length===B.length&&A[0].length===B[0].length?fmtMatrix(A.map((r,i)=>r.map((val,j)=>val+B[i][j]))):'Dimension mismatch';}
+  else if(op==='sub'){res=A.length===B.length&&A[0].length===B[0].length?fmtMatrix(A.map((r,i)=>r.map((val,j)=>val-B[i][j]))):'Dimension mismatch';}
+  else if(op==='mul'){const C=matMul(A,B);res=C?fmtMatrix(C):'Incompatible dimensions';}
+  else if(op==='detA'){res=A.length===A[0].length?'det(A) = '+fmtN(matDet(A),6):'Not square';}
+  else if(op==='detB'){res=B.length===B[0].length?'det(B) = '+fmtN(matDet(B),6):'Not square';}
+  else if(op==='invA'){const inv=matInv(A);res=inv?fmtMatrix(inv):'Singular matrix';}
+  else if(op==='invB'){const inv=matInv(B);res=inv?fmtMatrix(inv):'Singular matrix';}
+  else if(op==='trA'){res='Tr(A) = '+fmtN(A.reduce((s,r,i)=>s+r[i],0),6);}
+  set('matres',res.replace(/\t/g,'  '));
+}
+
+// ════════════════════════════════════════════════════
+//  VECTOR
+// ════════════════════════════════════════════════════
+function vecOp(op){
+  const A=[+v('vax'),+v('vay'),+v('vaz')],B=[+v('vbx'),+v('vby'),+v('vbz')];
+  const dot=A.reduce((s,a,i)=>s+a*B[i],0);
+  const magA=Math.sqrt(A.reduce((s,a)=>s+a*a,0));
+  const magB=Math.sqrt(B.reduce((s,b)=>s+b*b,0));
+  let res='';
+  if(op==='add')res='A+B = ('+A.map((a,i)=>fmtN(a+B[i],4)).join(', ')+')';
+  else if(op==='sub')res='A−B = ('+A.map((a,i)=>fmtN(a-B[i],4)).join(', ')+')';
+  else if(op==='dot')res='A·B = '+fmtN(dot,6);
+  else if(op==='cross'){const c=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];res='A×B = ('+c.map(x=>fmtN(x,4)).join(', ')+')';}
+  else if(op==='magA')res='|A| = '+fmtN(magA,8);
+  else if(op==='magB')res='|B| = '+fmtN(magB,8);
+  else if(op==='angle'){if(magA*magB===0){res='ERROR: zero vector';}else{const ang=Math.acos(Math.max(-1,Math.min(1,dot/(magA*magB))));res='θ = '+fmtN(angleMode==='rad'?ang:ang*180/Math.PI,6)+(angleMode==='rad'?' rad':'°');}}
+  else if(op==='unitA'){if(magA===0)res='ERROR: zero vector';else res='Â = ('+A.map(a=>fmtN(a/magA,6)).join(', ')+')';}
+  set('vecres',res);
+}
+
+// ════════════════════════════════════════════════════
+//  BASE-N
+// ════════════════════════════════════════════════════
+function convertBase(){
+  const val=v('baseVal').trim();
+  const from=+v('baseFrom');
+  const n=parseInt(val,from);
+  if(isNaN(n)){set('baseres','Invalid input');return;}
+  set('baseres',`DEC: ${n}\nHEX: ${n.toString(16).toUpperCase()}\nBIN: ${n.toString(2)}\nOCT: ${n.toString(8)}`);
+}
+function logicOp(op){
+  const a=parseInt(v('logA'))||0,b=parseInt(v('logB'))||0;
+  let res=0,lab='';
+  if(op==='and'){res=a&b;lab='AND';}else if(op==='or'){res=a|b;lab='OR';}
+  else if(op==='xor'){res=a^b;lab='XOR';}else if(op==='not'){res=~a;lab='NOT A';}
+  else if(op==='neg'){res=-a;lab='NEG A';}else if(op==='nor'){res=~(a|b);lab='NOR';}
+  set('logicres',`${a} ${lab} ${op==='not'||op==='neg'?'':b}\nDEC: ${res}\nHEX: ${(res>>>0).toString(16).toUpperCase()}\nBIN: ${(res>>>0).toString(2)}`);
+}
+
+// ════════════════════════════════════════════════════
+//  COMPLEX
+// ════════════════════════════════════════════════════
+function cmplxOp(op){
+  const ar=+v('cAr'),ai=+v('cAi'),br=+v('cBr'),bi=+v('cBi');
+  let rr=0,ri=0,res='';
+  if(op==='add'){rr=ar+br;ri=ai+bi;res=cfmt(rr,ri);}
+  else if(op==='sub'){rr=ar-br;ri=ai-bi;res=cfmt(rr,ri);}
+  else if(op==='mul'){rr=ar*br-ai*bi;ri=ar*bi+ai*br;res=cfmt(rr,ri);}
+  else if(op==='div'){const d=br*br+bi*bi;if(d===0){res='Div by zero';}else{rr=(ar*br+ai*bi)/d;ri=(ai*br-ar*bi)/d;res=cfmt(rr,ri);}}
+  else if(op==='absA')res='|A| = '+fmtN(Math.sqrt(ar*ar+ai*ai),8);
+  else if(op==='argA')res='arg(A) = '+fmtN(Math.atan2(ai,ar)*180/Math.PI,6)+'°';
+  else if(op==='conjA')res='A* = '+cfmt(ar,-ai);
+  else if(op==='sqA'){rr=ar*ar-ai*ai;ri=2*ar*ai;res=cfmt(rr,ri);}
+  set('cmplxres',res);
+}
+function cfmt(r,i){return fmtN(r,6)+(i>=0?'+':'')+fmtN(i,6)+'i';}
+
+// ════════════════════════════════════════════════════
+//  TABLE
+// ════════════════════════════════════════════════════
+function calcTable(){
+  try{
+    const fx=v('tablefx');
+    const a=+v('tableA'),b=+v('tableB'),s=+v('tableS');
+    if(s===0||Math.abs((b-a)/s)>500)throw'Range too large';
+    let html='<table style="width:100%;border-collapse:collapse"><tr><th style="background:#6c5ce7;color:#fff;padding:4px">x</th><th style="background:#6c5ce7;color:#fff;padding:4px">f(x)</th></tr>';
+    for(let x=a;(s>0?x<=b+1e-10:x>=b-1e-10);x+=s){
+      const y=safeEval(fx,x);
+      html+=`<tr><td style="border:1px solid #ddd;padding:3px;text-align:center">${fmtN(x,4)}</td><td style="border:1px solid #ddd;padding:3px;text-align:center">${isFinite(y)?fmtN(y,6):'UNDEF'}</td></tr>`;
+    }
+    document.getElementById('tableres').innerHTML=html+'</table>';
+  }catch(e){document.getElementById('tableres').innerHTML='ERROR: '+e;}
+}
+
+// ════════════════════════════════════════════════════
+//  SCIENTIFIC CONSTANTS (40 constants)
+// ════════════════════════════════════════════════════
+const CONSTANTS=[
+  {name:'Speed of light',sym:'c',val:299792458,unit:'m/s'},
+  {name:'Planck constant',sym:'h',val:6.62607015e-34,unit:'J·s'},
+  {name:'Gravitational',sym:'G',val:6.674e-11,unit:'N·m²/kg²'},
+  {name:'Boltzmann',sym:'k',val:1.380649e-23,unit:'J/K'},
+  {name:'Avogadro',sym:'Nₐ',val:6.02214076e23,unit:'mol⁻¹'},
+  {name:'Elementary charge',sym:'e',val:1.602176634e-19,unit:'C'},
+  {name:'Electron mass',sym:'mₑ',val:9.1093837015e-31,unit:'kg'},
+  {name:'Proton mass',sym:'mₚ',val:1.67262192369e-27,unit:'kg'},
+  {name:'Neutron mass',sym:'mₙ',val:1.67492749804e-27,unit:'kg'},
+  {name:'Gas constant',sym:'R',val:8.314462618,unit:'J/mol·K'},
+  {name:'Faraday constant',sym:'F',val:96485.33212,unit:'C/mol'},
+  {name:'Permittivity ε₀',sym:'ε₀',val:8.8541878128e-12,unit:'F/m'},
+  {name:'Permeability μ₀',sym:'μ₀',val:1.25663706212e-6,unit:'N/A²'},
+  {name:'Stefan-Boltzmann',sym:'σ',val:5.670374419e-8,unit:'W/m²K⁴'},
+  {name:'Rydberg constant',sym:'R∞',val:10973731.568160,unit:'m⁻¹'},
+  {name:'Bohr radius',sym:'a₀',val:5.29177210903e-11,unit:'m'},
+  {name:'Atomic mass unit',sym:'u',val:1.66053906660e-27,unit:'kg'},
+  {name:'Standard gravity',sym:'g',val:9.80665,unit:'m/s²'},
+  {name:'Atmosphere',sym:'atm',val:101325,unit:'Pa'},
+  {name:'Pi',sym:'π',val:Math.PI,unit:'—'},
+  {name:'Euler number',sym:'e',val:Math.E,unit:'—'},
+  {name:'Golden ratio',sym:'φ',val:1.6180339887,unit:'—'},
+  {name:'Euler-Mascheroni',sym:'γ',val:0.5772156649,unit:'—'},
+  {name:'ln(2)',sym:'ln2',val:Math.LN2,unit:'—'},
+  {name:'ln(10)',sym:'ln10',val:Math.LN10,unit:'—'},
+  {name:'√2',sym:'√2',val:Math.SQRT2,unit:'—'},
+  {name:'√3',sym:'√3',val:Math.sqrt(3),unit:'—'},
+  {name:'1/√2',sym:'1/√2',val:1/Math.SQRT2,unit:'—'},
+  {name:'Bohr magneton',sym:'μB',val:9.2740100783e-24,unit:'J/T'},
+  {name:'Nuclear magneton',sym:'μN',val:5.0507837461e-27,unit:'J/T'},
+  {name:'Fine structure',sym:'α',val:7.2973525693e-3,unit:'—'},
+  {name:'Compton wavelength',sym:'λc',val:2.42631023867e-12,unit:'m'},
+  {name:'Hartree energy',sym:'Eₕ',val:4.3597447222071e-18,unit:'J'},
+  {name:'Von Klitzing',sym:'Rk',val:25812.80745,unit:'Ω'},
+  {name:'Josephson',sym:'Kj',val:483597.8484e9,unit:'Hz/V'},
+  {name:'Molar mass ¹²C',sym:'M¹²C',val:11.9999999958e-3,unit:'kg/mol'},
+  {name:'Magnetic flux quantum',sym:'Φ₀',val:2.067833848e-15,unit:'Wb'},
+  {name:'Conductance quantum',sym:'G₀',val:7.748091729e-5,unit:'S'},
+  {name:'Vacuum impedance',sym:'Z₀',val:376.730313668,unit:'Ω'},
+  {name:'Wien wavelength',sym:'b',val:2.897771955e-3,unit:'m·K'},
+];
+
+function buildConstList(){
+  const el=document.getElementById('constList');
+  el.innerHTML=CONSTANTS.map((c,i)=>`
+    <div class="const-item" onclick="insertConst(${i})">
+      <div><div class="const-name">${c.name}</div><div class="const-sym">${c.sym} — ${c.unit}</div></div>
+      <div class="const-val">${c.val.toExponential(4)}</div>
+    </div>`).join('');
+}
+
+function insertConst(i){
+  const c=CONSTANTS[i];
+  if(freshCalc){expression='';freshCalc=false;}
+  expression+=c.val;
+  closeModal('constModal'); upd(); vib('tap');
+}
+
+// ════════════════════════════════════════════════════
+//  UNIT CONVERTER
+// ════════════════════════════════════════════════════
+const UNITS={
+  length:{m:1,km:1e3,cm:0.01,mm:0.001,mi:1609.344,yd:0.9144,ft:0.3048,in:0.0254,nm:1e-9,μm:1e-6},
+  mass:{kg:1,g:0.001,lb:0.453592,oz:0.0283495,t:1000,mg:1e-6,ug:1e-9,stone:6.35029},
+  temp:{C:null,F:null,K:null},
+  area:{m2:1,'km2':1e6,cm2:1e-4,'ft2':0.092903,'in2':6.4516e-4,ha:1e4,acre:4046.86,'mi2':2589988},
+  speed:{'m/s':1,'km/h':1/3.6,'mph':0.44704,'ft/s':0.3048,knot:0.514444},
+  energy:{J:1,kJ:1e3,cal:4.184,kcal:4184,Wh:3600,kWh:3.6e6,eV:1.602e-19,BTU:1055.06},
+  pressure:{Pa:1,kPa:1e3,MPa:1e6,bar:1e5,atm:101325,psi:6894.76,mmHg:133.322},
+  volume:{m3:1,L:0.001,mL:1e-6,cm3:1e-6,ft3:0.0283168,gal:0.00378541,oz_fl:2.9574e-5,cup:2.3659e-4},
+};
+
+function buildUnitUI(){
+  const cat=v('unitCat');
+  const units=Object.keys(UNITS[cat]);
+  const fromSel=document.getElementById('unitFrom');
+  const toSel=document.getElementById('unitTo');
+  fromSel.innerHTML=units.map(u=>`<option value="${u}">${u}</option>`).join('');
+  toSel.innerHTML=units.map((u,i)=>`<option value="${u}" ${i===1?'selected':''}>${u}</option>`).join('');
+  doConvert();
+}
+
+function doConvert(){
+  const cat=v('unitCat');
+  const val=+v('unitVal');
+  const from=v('unitFrom');
+  const to=v('unitTo');
+  if(!from||!to){return;}
+  let result;
+  if(cat==='temp'){
+    let celsius;
+    if(from==='C')celsius=val;
+    else if(from==='F')celsius=(val-32)*5/9;
+    else celsius=val-273.15;
+    if(to==='C')result=celsius;
+    else if(to==='F')result=celsius*9/5+32;
+    else result=celsius+273.15;
+  }else{
+    const baseVal=val*UNITS[cat][from];
+    result=baseVal/UNITS[cat][to];
+  }
+  set('unitres',`${fmtN(val,6)} ${from} = ${fmtN(result,8)} ${to}`);
+}
+
+// ════════════════════════════════════════════════════
+//  FINANCE & REAL ESTATE
+// ════════════════════════════════════════════════════
+function finTab(n){ switchTab('finModal',n); }
+
+function calcMortgage(){
+  const P=+v('mPrincipal'),r=+v('mRate')/100/12,n=+v('mYears')*12;
+  if(P<=0||r<0||n<=0){set('mortres','Invalid input');return;}
+  let M,totalPaid,totalInt;
+  if(r===0){M=P/n;totalPaid=P;totalInt=0;}
+  else{M=P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);totalPaid=M*n;totalInt=totalPaid-P;}
+  set('mortres',
+    `Monthly Payment:  ${fmtCurrency(M)}\nTotal Payments:   ${fmtCurrency(totalPaid)}\nTotal Interest:   ${fmtCurrency(totalInt)}\nPrincipal:        ${fmtCurrency(P)}\nInterest Rate:    ${v('mRate')}% p.a.\nTerm:             ${v('mYears')} years (${n} months)`
+  );
+}
+
+function calcCompound(){
+  const P=+v('ciP'),r=+v('ciR')/100,t=+v('ciT'),n=+v('ciN');
+  const A=P*Math.pow(1+r/n,n*t);
+  const interest=A-P;
+  const effective=Math.pow(1+r/n,n)-1;
+  set('compres',
+    `Future Value:     ${fmtCurrency(A)}\nInterest Earned:  ${fmtCurrency(interest)}\nPrincipal:        ${fmtCurrency(P)}\nEffective Rate:   ${fmtN(effective*100,4)}% p.a.\nTotal Return:     ${fmtN((interest/P)*100,2)}%`
+  );
+}
+
+function calcNPV(){
+  const rate=+v('npvRate')/100;
+  const cf0=+v('npvCF0');
+  const cfs=v('npvCFs').split(',').map(Number).filter(x=>!isNaN(x));
+  if(!cfs.length){set('npvres','Enter cash flows');return;}
+  const allCFs=[cf0,...cfs];
+  const npv=allCFs.reduce((sum,cf,t)=>sum+cf/Math.pow(1+rate,t),0);
+  // IRR via Newton-Raphson
+  let irr=0.1;
+  for(let i=0;i<100;i++){
+    const f=allCFs.reduce((s,cf,t)=>s+cf/Math.pow(1+irr,t),0);
+    const df=allCFs.reduce((s,cf,t)=>t>0?s-t*cf/Math.pow(1+irr,t+1):s,0);
+    if(Math.abs(df)<1e-12)break;
+    const next=irr-f/df;
+    if(Math.abs(next-irr)<1e-8){irr=next;break;}
+    irr=next;
+  }
+  const pi=allCFs.slice(1).reduce((s,cf,t)=>s+cf/Math.pow(1+rate,t+1),0)/Math.abs(cf0);
+  set('npvres',
+    `NPV:              ${fmtCurrency(npv)}\nIRR:              ${fmtN(irr*100,4)}%\nDiscount Rate:    ${v('npvRate')}%\nProfitability Idx:${fmtN(pi,4)}\n${npv>0?'✅ Accept (NPV > 0)':'❌ Reject (NPV < 0)'}`
+  );
+}
+
+function calcRentYield(){
+  const propVal=+v('ryValue'),monthRent=+v('ryRent'),annualExp=+v('ryExp');
+  const annualRent=monthRent*12;
+  const grossYield=(annualRent/propVal)*100;
+  const netIncome=annualRent-annualExp;
+  const netYield=(netIncome/propVal)*100;
+  const payback=propVal/netIncome;
+  const cashOnCash=netIncome/propVal*100;
+  set('ryres',
+    `Annual Rent:      ${fmtCurrency(annualRent)}\nNet Income:       ${fmtCurrency(netIncome)}\nGross Yield:      ${fmtN(grossYield,4)}%\nNet Yield:        ${fmtN(netYield,4)}%\nPayback Period:   ${fmtN(payback,1)} years\nCash-on-Cash:     ${fmtN(cashOnCash,4)}%`
+  );
+}
+
+function calcAmortization(){
+  const loan=+v('laLoan'),r=+v('laRate')/100/12,n=+v('laMonths');
+  if(loan<=0||r<0||n<=0){set('lares','Invalid input');return;}
+  let M,totalPaid,totalInt;
+  if(r===0){M=loan/n;totalPaid=loan;totalInt=0;}
+  else{M=loan*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);totalPaid=M*n;totalInt=totalPaid-loan;}
+  set('lares',
+    `Monthly Payment:  ${fmtCurrency(M)}\nTotal Paid:       ${fmtCurrency(totalPaid)}\nTotal Interest:   ${fmtCurrency(totalInt)}`
+  );
+  // Generate schedule (first 12 + last 3)
+  let bal=loan,html='<table style="width:100%;border-collapse:collapse;font-size:10px"><tr style="background:#6c5ce7;color:#fff"><th>Mo</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Balance</th></tr>';
+  for(let mo=1;mo<=n;mo++){
+    const int=bal*r,prin=M-int;bal=Math.max(0,bal-prin);
+    if(mo<=12||mo>n-3){
+      html+=`<tr style="background:${mo%2?'#f8f8f8':'#fff'}"><td style="padding:2px 4px;text-align:center">${mo}</td><td style="padding:2px 4px;text-align:right">${fmtN(M,2)}</td><td style="padding:2px 4px;text-align:right">${fmtN(prin,2)}</td><td style="padding:2px 4px;text-align:right">${fmtN(int,2)}</td><td style="padding:2px 4px;text-align:right">${fmtN(bal,2)}</td></tr>`;
+      if(mo===12&&n>15)html+='<tr><td colspan="5" style="text-align:center;padding:4px;color:#888">...</td></tr>';
+    }
+  }
+  document.getElementById('amorTable').innerHTML=html+'</table>';
+}
+
+// ════════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════════
+function v(id){return document.getElementById(id).value;}
+function set(id,txt){document.getElementById(id).textContent=txt;}
+function switchTab(modalId,n){
+  document.querySelectorAll(`#${modalId} .tab`).forEach((t,i)=>t.classList.toggle('active',i===n-1));
+  document.querySelectorAll(`#${modalId} .tabpanel`).forEach((p,i)=>p.classList.toggle('active',i===n-1));
+}
+
+// ════════════════════════════════════════════════════
+//  KEYBOARD
+// ════════════════════════════════════════════════════
+document.addEventListener('keydown',ev=>{
+  const k=ev.key;
+  if(k>='0'&&k<='9'){
+    if(ev.altKey||ev.ctrlKey||ev.metaKey)return;
+    inp(k);
+  }
+  else if(k==='+')inp('+');
+  else if(k==='-')inp('−');
+  else if(k==='*')inp('×');
+  else if(k==='/'){ev.preventDefault();inp('÷');}
+  else if(k==='.')inp('.');
+  else if(k==='(')inp('(');
+  else if(k===')')inp(')');
+  else if(k==='^')inp('^');
+  else if(k==='%')inp('%');
+  else if(k==='!')inp('!');
+  else if(k==='p'||k==='P')inp('π');
+  else if(k==='Enter'||k==='=')doEquals();
+  else if(k==='Backspace')doDel();
+  else if(k==='Escape')doAC();
+  else if(k==='s'){expression+='sin(';upd();}
+  else if(k==='c'){expression+='cos(';upd();}
+  else if(k==='t'){expression+='tan(';upd();}
+  else if(k==='l'){expression+='log(';upd();}
+  else if(k==='n'){expression+='ln(';upd();}
+  else if(k==='r'){expression+='√(';upd();}
+});
+
+// ════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════
+buildMatInput('A');
+buildMatInput('B');
+buildConstList();
+buildUnitUI();
+upd();
+
+// ════════════════════════════════════════════════════
+//  API KEY MANAGEMENT
+// ════════════════════════════════════════════════════
+function getAPIKey(){ return localStorage.getItem('culhang-api-key')||''; }
+function saveAPIKey(){
+  const key=document.getElementById('apiKeyInput').value.trim();
+  if(!key){set('apiKeyStatus','⚠️ Please enter a key');return;}
+  if(!key.startsWith('sk-ant-')){set('apiKeyStatus','⚠️ Key should start with sk-ant-');return;}
+  localStorage.setItem('culhang-api-key',key);
+  set('apiKeyStatus','✅ Key saved! AI Math Solver is ready.');
+  vib('eq');
+}
+function clearAPIKey(){
+  localStorage.removeItem('culhang-api-key');
+  document.getElementById('apiKeyInput').value='';
+  set('apiKeyStatus','🗑 Key cleared.');
+}
+function checkAPIKey(){
+  const key=getAPIKey();
+  if(key){document.getElementById('apiKeyInput').value=key;set('apiKeyStatus','✅ Key loaded — AI ready!');}
+}
+
+// ════════════════════════════════════════════════════
+//  AI MATH SOLVER
+// ════════════════════════════════════════════════════
+let aiMessages=[],aiTyping=false;
+
+const AI_SYSTEM=`You are CulHang AI — an expert mathematics tutor embedded inside the CulHang Calculator app used by university and SHS students in Ghana (UPSA and other institutions).
+
+Your job: solve ANY mathematics problem with full step-by-step working.
+
+RULES:
+1. Always show complete step-by-step working
+2. Use clear mathematical notation
+3. Highlight the final answer clearly
+4. For symbolic algebra: factor, expand, simplify, differentiate, integrate symbolically
+5. For word problems: extract math, set up equations, solve fully
+6. Keep explanations concise but complete
+7. Use Ghana examples where appropriate (GH₵, UPSA context)
+8. Format: use **bold** for key steps, backtick for expressions
+9. End every response with: ✅ **Answer: [final result]**
+
+Topics: Algebra, Calculus, Trig, Statistics, Linear Algebra, Complex Numbers, Numerical Methods, Financial Maths, Real Estate Maths, SHS & university level`;
+
+function openAIModal(){
+  openModal('aiModal');checkAPIKey();
+  setTimeout(()=>document.getElementById('aiInput').focus(),300);
+}
+function aiKeyDown(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAI();} }
+function autoResize(el){ el.style.height='40px';el.style.height=Math.min(el.scrollHeight,100)+'px'; }
+function quickPrompt(prefix){
+  const input=document.getElementById('aiInput');
+  const cur=input.value.trim();
+  input.value=cur?prefix+': '+cur:prefix+': ';
+  input.focus();autoResize(input);
+}
+function clearAIChat(){
+  aiMessages=[];
+  document.getElementById('aiChat').innerHTML=`<div class="ai-msg ai-msg-bot"><div class="ai-bubble">👋 Chat cleared! Ask me any maths question.<br><br><b>Try:</b> "Factor x²−5x+6" or "Differentiate x³ln(x)"</div></div>`;
+}
+function addUserMsg(text){
+  const chat=document.getElementById('aiChat');
+  const div=document.createElement('div');
+  div.className='ai-msg ai-msg-user';
+  div.innerHTML=`<div class="ai-bubble">${escapeHtml(text)}</div>`;
+  chat.appendChild(div);chat.scrollTop=chat.scrollHeight;
+}
+function addBotMsg(text,isError=false){
+  const chat=document.getElementById('aiChat');
+  const t=document.getElementById('aiThinking');if(t)t.remove();
+  const div=document.createElement('div');div.className='ai-msg ai-msg-bot';
+  const b=document.createElement('div');b.className='ai-bubble'+(isError?' ai-error':'');
+  b.innerHTML=formatAIResponse(text);div.appendChild(b);chat.appendChild(div);chat.scrollTop=chat.scrollHeight;
+}
+function showThinking(){
+  const chat=document.getElementById('aiChat');
+  const div=document.createElement('div');div.className='ai-msg ai-msg-bot';div.id='aiThinking';
+  div.innerHTML=`<div class="ai-thinking"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div></div>`;
+  chat.appendChild(div);chat.scrollTop=chat.scrollHeight;
+}
+function formatAIResponse(text){
+  return text
+    .replace(/```([\s\S]*?)```/g,'<pre>$1</pre>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
+    .replace(/\*([^*]+)\*/g,'<i>$1</i>')
+    .replace(/\n/g,'<br>');
+}
+function escapeHtml(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+async function sendAI(){
+  if(aiTyping)return;
+  const apiKey=getAPIKey();
+  if(!apiKey){
+    addBotMsg('🔑 **No API key set!**<br><br>Tap the ⚙️ gear icon to enter your Anthropic API key.<br><br>Get a free key at <b>console.anthropic.com</b> — $5 free credit = ~500 questions!',false);
+    openModal('apiModal');return;
+  }
+  const input=document.getElementById('aiInput');
+  const text=input.value.trim();if(!text)return;
+  const calcExpr=document.getElementById('expr').textContent;
+  const calcResult=document.getElementById('res').textContent;
+  let fullText=text;
+  if(calcExpr&&calcResult&&calcResult!=='0'&&!calcResult.includes('ERROR')){
+    fullText=text+'\n\n[Calculator: '+calcExpr+' = '+calcResult+']';
+  }
+  input.value='';input.style.height='40px';
+  addUserMsg(text);
+  aiMessages.push({role:'user',content:fullText});
+  aiTyping=true;
+  document.getElementById('aiSendBtn').style.filter='brightness(.6)';
+  showThinking();vib('tap');
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true',
+      },
+      body:JSON.stringify({
+        model:'claude-haiku-4-5-20251001',
+        max_tokens:1000,
+        system:AI_SYSTEM,
+        messages:aiMessages,
+      })
+    });
+    if(!res.ok){
+      const err=await res.json().catch(()=>({}));
+      if(res.status===401)throw new Error('Invalid API key — tap ⚙️ to fix it.');
+      if(res.status===429)throw new Error('Rate limit hit. Wait a moment and retry.');
+      if(res.status===402)throw new Error('API credits exhausted. Top up at console.anthropic.com');
+      throw new Error(err.error?.message||'API error '+res.status);
+    }
+    const data=await res.json();
+    const reply=data.content?.find(b=>b.type==='text')?.text||'No response';
+    aiMessages.push({role:'assistant',content:reply});
+    if(aiMessages.length>20)aiMessages=aiMessages.slice(-20);
+    addBotMsg(reply);
+  }catch(err){
+    const t=document.getElementById('aiThinking');if(t)t.remove();
+    addBotMsg('⚠️ **Error:** '+escapeHtml(err.message||'Unknown error'),true);
+  }finally{
+    aiTyping=false;
+    document.getElementById('aiSendBtn').style.filter='';
+    vib('tap');
+  }
+}
+
+</script>
+
+<!-- PWA -->
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  document.getElementById('installBanner').style.display='block';
+});
+function installApp(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(()=>{
+      deferredPrompt=null;
+      document.getElementById('installBanner').style.display='none';
+    });
+  }
+}
+window.addEventListener('appinstalled',()=>{
+  document.getElementById('installBanner').style.display='none';
+});
+</script>
+</body>
+</html>
